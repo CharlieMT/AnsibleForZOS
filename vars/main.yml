@@ -1,0 +1,357 @@
+---
+# provisioning.yml variables
+special_systems: ['storage', 'vmware', 'racf', 'network', 'vios', 'vio']
+prov_type: "{{ provisioning_type | lower | replace('esxi', 'vmware') }}"
+os_type: '{{ (os | default(ostype)) | trim | lower }}'
+ibm_types: ['ibm_v7000', 'ibm_svc', 'ibm_v5000', 'ibm_flashsystem']
+
+network_os_type:
+  asa: 'asa'
+  ios: 'ios'
+  nxos: 'nxos'
+  iosxr: 'iosxr'
+  ciscoasa: 'asa'
+  ciscoios: 'ios'
+  ciscoiosxr: 'iosxr'
+  cisconxos: 'nxos'
+
+default_rc:
+  rc_support: 'developer'
+  rc_group: 'framework_playbook'
+  rc_number: "{{ rc_number | d(999) }}"
+  rc_message: 'Untracked error message'
+  documentation: "https://github.com/kyndryl-global-delivery/ansible_project_uat"
+
+msg_ibm_types:
+  create_user: 'Created user successfully'
+  reset_password: 'Changed password successfully'
+  remove_user: 'Removed user successfully'
+  add_role: 'Added role successfully'
+
+provisioning_rcs:
+  actions:
+    add_group:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1001
+    add_privilege:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1002
+    add_role:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1003
+    add_user:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1004
+    create_group:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1005
+    create_user:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1006
+    delete_group:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1007
+    disable_user:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1008
+    enable_user:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1009
+    label_user:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1010
+    remove_group:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1011
+    remove_user:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1012
+    reset_app_password:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1013
+    reset_password:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1014
+    unlock_user:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1015
+    remove_privilege:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1017
+    remove_role:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 1018
+  errors:
+    A file or directory in the path name does not exist:
+      rc_support: 'account'
+      rc_group: 'prerequisite'
+      rc_number: 2999
+    recently used and is not valid for reuse:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3000
+    Password should contain at least:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3001
+    Your new password must have:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3001
+    The required password characteristics are:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3001
+    does not meet the password policy requirements:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3001
+    Password length less:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3002
+    Read timed out:
+      rc_support: 'account'
+      rc_group: 'service_issue'
+      rc_number: 3003
+    Oracle Process NOT found:
+      rc_support: 'account'
+      rc_group: 'prerequisite'
+      rc_number: 3004
+    Missing UAT instance:
+      rc_support: 'account'
+      rc_group: 'prerequisite'
+      rc_number: 3005
+    ANR:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3007
+    records in the schedule table:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3008
+    3004-622 An error occurred:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3009
+    SQLPLUS ERROR:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3010
+    The encoded_command variable that came from UAT was empty:
+      rc_support: 'account'
+      rc_group: 'misconfiguration'
+      rc_number: 3011
+    ORACLE_HOME \(\) NOT found:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3012
+    Failed to connect:
+      rc_support: 'account'
+      rc_group: 'connection_issue'
+      rc_number: 3013
+    not exist in /etc/passwd:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3014
+    not owned by:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3015
+    does not exist:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3016
+    3004-692 Error changing:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3017
+    Dependent module:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3018
+    no such user:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3019
+    No Such User:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3019
+    username is invalid:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3020
+    has no attribute 'action':
+      rc_support: 'account'
+      rc_group: 'misconfiguration'
+      rc_number: 3021
+    Only the system administrator can change:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3022
+    Win32ErrorCode 1385:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3023
+    Win32ErrorCode 1909:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3024
+    Win32ErrorCode 1787:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3025
+    Authentication token is no longer valid:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3026
+    Insufficient number of digits:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3027
+    Cannot manage the target account:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3028
+    Shared connection to:
+      rc_support: 'account'
+      rc_group: 'connection_issue'
+      rc_number: 3029
+    Unable to log on to:
+      rc_support: 'account'
+      rc_group: 'connection_issue'
+      rc_number: 3030
+    doesn't seem to exist:
+      rc_support: 'account'
+      rc_group: 'connection_issue'
+      rc_number: 3031
+    not contain the field:
+      rc_support: 'account'
+      rc_group: 'connection_issue'
+      rc_number: 3031
+    Errno 110:
+      rc_support: 'account'
+      rc_group: 'connection_issue'
+      rc_number: 3032
+    You must login as root to change the password:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3033
+    Access is denied, Win32ErrorCode 5:
+      rc_support: 'account'
+      rc_group: 'prerequisite'
+      rc_number: 3034
+    account is controlled by external policy:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3035
+    connection failed:
+      rc_support: 'account'
+      rc_group: 'connection_issue'
+      rc_number: 3036
+    0403-057 Syntax error:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3037
+    syntax error near unexpected token:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3037
+    ANS:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3038
+    Connection aborted:
+      rc_support: 'account'
+      rc_group: 'connection_issue'
+      rc_number: 3039
+    Access is denied:
+      rc_support: 'account'
+      rc_group: 'prerequisite'
+      rc_number: 3040
+    Name is too long:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3041
+    Database Name not set:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3042
+    credential type credtype_encrypt:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3043
+    credential type Ansible Tower:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3044
+    Vault and Credentials:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3045
+    Unable to encrypt credential info:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 3046
+    Insufficient access rights:
+      rc_support: 'account'
+      rc_group: 'prerequisite'
+      rc_number: 3047
+    Error received while decrypting UAT:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3048
+    The command that came from UAT was not a valid JSON:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3049
+    Failed to update credentials in Vault or Tower:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 3050
+    No credentials found in Tower to process:
+      rc_support: 'account'
+      rc_group: 'prerequisite'
+      rc_number: 3051
+    No dsmadmc client found:
+      rc_support: 'account'
+      rc_group: 'prerequisite'
+      rc_number: 3052
+    most recent call last:
+      rc_support: 'developer'
+      rc_group: 'framework_playbook'
+      rc_number: 3053
+    invalid literal for int\(\) with base 10:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3054
+    Invalid/incorrect password:
+      rc_support: 'account'
+      rc_group: 'framework_playbook'
+      rc_number: 3055
+    Machine not domain-joined:
+      rc_support: 'account'
+      rc_group: 'prerequisite'
+      rc_number: 3056
+    Mandatory variable gsma_code or blueid_shortcode is not set:
+      rc_support: 'account'
+      rc_group: 'misconfiguration'
+      rc_number: 3057

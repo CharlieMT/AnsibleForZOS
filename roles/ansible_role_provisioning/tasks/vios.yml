@@ -1,0 +1,7 @@
+# VIO (no sudo) Provisioning playbooks use ansible.builtin.shell commands because
+# ansible.builtin.user module doesn't support this AIX variant currently
+---
+- name: Invoke selected provisioning role
+  ansible.builtin.include_role:
+    name: ansible_role_provisioning
+    tasks_from: prov_vios/{{ json_uat.action }}.yml

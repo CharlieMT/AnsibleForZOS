@@ -1,0 +1,42 @@
+---
+hash_oracle_uc1:
+  add_user: "'{{ json_uat.instance }}' {{ json_uat.user }} create_user '{{ json_uat.password | default('NA') }}'"
+  reset_password: "'{{ json_uat.instance }}' {{ json_uat.user }} reset_password '{{ json_uat.password | default('NA') }}'"
+  remove_user: "'{{ json_uat.instance }}' {{ json_uat.user }} remove_user"
+  unlock_user: "'{{ json_uat.instance }}' {{ json_uat.user }} unlock_user"
+  disable_user: "'{{ json_uat.instance }}' {{ json_uat.user }} disable_user"
+  add_privilege: "'{{ json_uat.instance }}' {{ json_uat.user }} add_role {{ json_uat.role | default('NA') }}"
+  remove_privilege: "'{{ json_uat.instance }}' {{ json_uat.user }} remove_role {{ json_uat.role | default('NA') }}"
+
+hash_db2_uc1:
+  add_user: "'{{ json_uat.instance }}' {{ json_uat.user }} create_user '{{ json_uat.password | default('NA') }}'"
+  reset_password: "'{{ json_uat.instance }}' {{ json_uat.user }} reset_password '{{ json_uat.password | default('NA') }}'"
+  remove_user: "'{{ json_uat.instance }}' {{ json_uat.user }} remove_user"
+  unlock_user: "'{{ json_uat.instance }}' {{ json_uat.user }} unlock_user"
+  disable_user: "'{{ json_uat.instance }}' {{ json_uat.user }} disable_user"
+  add_privilege: "'{{ json_uat.instance }}' {{ json_uat.user }} add_role {{ json_uat.role | default('NA') }}"
+  remove_privilege: "'{{ json_uat.instance }}' {{ json_uat.user }} remove_role {{ json_uat.role | default('NA') }}"
+
+hash_storage_uc8:
+  create_user: >-
+    userconfig --add {{ json_uat.user }} -r {{ json_uat.role | d('NA') }} -a 0-255 -h 0 -d \"{{ new_desc | d('NA') }}\" -p {{ json_uat.password | d('NA') }}
+  reset_password: "passwdcfg  --set -oldpasswd 1 && passwd '{{ json_uat.user }}' -new '{{ json_uat.password | d('NA') }}' && passwdcfg  --set -oldpasswd 0"
+  remove_user: "userconfig --delete {{ json_uat.user }}"
+  add_role: "userconfig --change {{ json_uat.user }} -r {{ json_uat.role | default('NA') }}"
+  remove_role: "userconfig --change {{ json_uat.user }} -r {{ json_uat.role | default('NA') }} -a 0"
+
+hash_storage_uc9:
+  create_user: >-
+    userconfig --add {{ json_uat.user }} -r {{ json_uat.role | d('NA') }} -l 1-128 -h 128 -c admin -d \"{{ new_desc | d('NA') }}\" -p
+    {{ json_uat.password | d('NA') }} -x
+  reset_password: "passwd '{{ json_uat.user }}' -new '{{ json_uat.password | d('NA') }}'"
+  remove_user: "userconfig --delete {{ json_uat.user }}"
+  add_role: "userconfig --change {{ json_uat.user }} -r {{ json_uat.role | default('NA') }}"
+  remove_role: "userconfig --change {{ json_uat.user }} -r {{ json_uat.role | default('NA') }} -a 0"
+
+hash_storage_ibm:
+  create_user: >-
+    mkuser -name '{{ json_uat.user }}' -usergrp '{{ json_uat.role | d('NA') }}' -password '{{ json_uat.password | d('NA') }}'
+  reset_password: "chuser -password '{{ json_uat.password | d('NA') }}' '{{ json_uat.user }}'"
+  remove_user: "rmuser '{{ json_uat.user }}'"
+  add_role: "chuser -usergrp '{{ json_uat.role | d('NA') }}' '{{ json_uat.user }}'"

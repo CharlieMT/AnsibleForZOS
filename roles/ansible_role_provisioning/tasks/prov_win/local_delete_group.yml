@@ -1,0 +1,18 @@
+---
+- name: Remove group tasks
+  block:
+    - name: Remove group with privilege escalation
+      ansible.windows.win_group:
+        name: "{{ json_uat.group | regex_replace('^[^/]+/', '') }}"
+        state: absent
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: '{{ ansible_user }}'
+      no_log: true
+
+  rescue:
+    - name: Remove group without privilege escalation
+      ansible.windows.win_group:
+        name: "{{ json_uat.group | regex_replace('^[^/]+/', '') }}"
+        state: absent
+      no_log: true

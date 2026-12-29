@@ -1,0 +1,76 @@
+# RACF Provisioning playbooks use only ansible.builtin.raw commands as most customers
+# don't have Python interpreter installed on the hosts
+---
+- name: Cannot remove application user
+  ansible.builtin.fail:
+    msg: "Application user cannot be removed by automation"
+  when: (service_name | lower) is search("application")
+
+- name: Read the CONFIG parameter file
+  ansible.builtin.raw: cat "//'{{ parmlib | d(ansible_user) | upper }}.PARMLIB(CONFIG)'"
+  changed_when: false
+  register: config_command_output
+
+- name: Set values from CONFIG parameter file
+  ansible.builtin.set_fact:
+    remove_user: "{{ config_command_output.stdout |
+      regex_search('DELUSER\\s*=?\\s*(\\S+)', '\\1') | join(',') }}"
+
+- name: Cannot remove user due to CONFIG
+  ansible.builtin.fail:
+    msg: "User cannot be removed by automation due to value in CONFIG file"
+  when: not remove_user or remove_user | type_debug != 'bool'
+
+- name: Remove user tasks
+  when: (service_name | lower) is not search("application") and
+    remove_user | bool
+  block:
+    - name: Set requires variables
+      ansible.builtin.set_fact:
+        user: "{{ json_uat.user }}"
+        global_datasets: []
+        local_datasets: []
+      delegate_to: 127.0.0.1
+      no_log: true
+
+    - name: Run SR MASK command to get current user datasets
+      ansible.builtin.raw: export TSOPROFILE="noprefix";tsocmd "sr class(dataset) mask({{ user }}.)"
+      changed_when: false
+      register: sr_command_output
+      # ignore_errors: true
+      failed_when: false
+      no_log: true
+
+    - name: Line search for Global datasets
+      ansible.builtin.set_fact:
+        global_datasets: "{{ global_datasets + (item | regex_search('(.*) \\(G\\)$', '\\1')) }}"
+      when: item is search("(G)") and item is not search ("mask")
+      loop: "{{ sr_command_output.stdout_lines }}"
+      delegate_to: 127.0.0.1
+      no_log: true
+
+    - name: Line search for Local datasets
+      ansible.builtin.set_fact:
+        local_datasets: "{{ local_datasets + [item] }}"
+      when: item is not search("(G)") and item is not search("mask") and item is note search ("NO ENTRIES")
+      loop: "{{ sr_command_output.stdout_lines }}"
+      delegate_to: 127.0.0.1
+      no_log: true
+
+    - name: Remove global datasets
+      ansible.builtin.raw: export TSOPROFILE="noprefix";tsocmd "DELDSD {{ item }} GEN"
+      loop: "{{ global_datasets }}"
+      changed_when: true
+      no_log: true
+
+    - name: Remove local datasets
+      ansible.builtin.raw: export TSOPROFILE="noprefix";tsocmd "DELDSD {{ item }}"
+      changed_when: true
+      loop: "{{ local_datasets }}"
+      no_log: true
+
+    - name: Execute command to remove user
+      ansible.builtin.raw: export TSOPROFILE="noprefix";tsocmd "DELUSER {{ user }}"
+      changed_when: true
+      no_log: true
+      register: tsocmd_result

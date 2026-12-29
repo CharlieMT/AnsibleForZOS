@@ -1,0 +1,53 @@
+# VIO (no sudo) Provisioning playbooks use ansible.builtin.shell commands because
+# ansible.builtin.user module doesn't support this AIX variant currently
+---
+  # Ansible module were not used due to lack of compatibility
+  # Aligned with the UAT team to use the following commands to collect information about the respective roles for a specific user
+  # And remove the specified role
+  # pipefail is available only in ksh93 (if installed) or bash (if installed).
+- name: Get the current roles list
+  # noqa: risky-shell-pipe
+  ansible.builtin.shell: |
+    lsuser -a roles '{{ json_uat.user }}' | awk -F'=' {'print $2'} | sed 's/ //g'
+  register: current_roles
+  no_log: true
+  changed_when: false
+
+- name: Create an empty new role list (needed)
+  ansible.builtin.set_fact:
+    new_roles_list: []
+
+- name: Parse the current roles list
+  ansible.builtin.set_fact:
+    current_roles_list: "{{ current_roles.stdout.split(',') }}"
+  no_log: true
+
+- name: Build the remaining roles list (remove the requested role)
+  when: json_uat.group != item
+  ansible.builtin.set_fact:
+    new_roles_list: "{{ new_roles_list + [item] }}"
+  loop: "{{ current_roles_list }}"
+  no_log: true
+
+- name: Set new roles variable
+  ansible.builtin.set_fact:
+    new_roles: "{{ new_roles_list | join(',') }}"
+  no_log: true
+
+- name: Add user to the remaining roles
+  block:
+    - name: Add user to the remaining roles with privilege escalation
+      ansible.builtin.command: "chuser default_roles={{ new_roles }} roles={{ new_roles }} {{ json_uat.user }}"
+      changed_when: true
+      become: true
+      no_log: true
+  rescue:
+    - name: Add user to the remaining roles without privilege escalation
+      ansible.builtin.command: "chuser default_roles={{ new_roles }} roles={{ new_roles }} {{ json_uat.user }}"
+      changed_when: true
+      become: false
+      no_log: true
+
+- name: Set remediate message
+  ansible.builtin.set_fact:
+    remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user on the role.'

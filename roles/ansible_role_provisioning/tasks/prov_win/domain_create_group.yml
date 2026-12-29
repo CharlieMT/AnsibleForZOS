@@ -1,0 +1,30 @@
+---
+- name: Create group tasks
+  block:
+    - name: Create group with privilege escalation
+      microsoft.ad.group:
+        name: "{{ json_uat.group | regex_replace('^[^/]+/', '') }}"
+        state: present
+        scope: global
+        category: security
+        description: "{{ json_uat.gecos | default(omit) }}"
+        path: "{{ org_unit_ad if (org_unit_ad is defined and org_unit_ad | length > 0) else (json_uat.ou if json_uat.ou is defined else omit) }}"
+        domain_username: "{{ ansible_user }}"
+        domain_password: "{{ ansible_password }}"
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: '{{ ansible_user }}'
+      no_log: true
+
+  rescue:
+    - name: Create group without privilege escalation
+      microsoft.ad.group:
+        name: "{{ json_uat.group | regex_replace('^[^/]+/', '') }}"
+        state: present
+        scope: global
+        category: security
+        description: "{{ json_uat.gecos | default(omit) }}"
+        path: "{{ org_unit_ad if (org_unit_ad is defined and org_unit_ad | length > 0) else (json_uat.ou if json_uat.ou is defined else omit) }}"
+        domain_username: "{{ ansible_user }}"
+        domain_password: "{{ ansible_password }}"
+      no_log: true

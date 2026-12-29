@@ -1,0 +1,24 @@
+---
+- name: Remove user tasks
+  block:
+    - name: Remove user for non-AIX servers
+      ansible.builtin.user:
+        name: "{{ json_uat.user }}"
+        state: absent
+        remove: true
+      become: true
+      no_log: true
+      when: os_platform != 'aix'
+
+    - name: Remove user for AIX servers
+      # UAT team requested not to use Ansible module, as it uses userdel -r,
+      # which can cause issues on some server with non-standard configuration set by customer
+      ansible.builtin.shell: "/usr/sbin/rmuser -p {{ json_uat.user }} && rm -rf /home/{{ json_uat.user }}"
+      changed_when: true
+      become: true
+      no_log: true
+      when: os_platform == 'aix'
+
+    - name: Set remediate message
+      ansible.builtin.set_fact:
+        remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'

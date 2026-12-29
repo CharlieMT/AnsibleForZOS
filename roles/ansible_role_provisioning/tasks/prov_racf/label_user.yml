@@ -1,0 +1,25 @@
+# RACF Provisioning playbooks use only ansible.builtin.raw commands as most customers
+# don't have Python interpreter installed on the hosts
+---
+- name: Set requires variables
+  ansible.builtin.set_fact:
+    user: "{{ json_uat.user }}"
+    data: "{{ json_uat.gecos }}"
+  delegate_to: 127.0.0.1
+  no_log: true
+
+- name: Read the CONFIG parameter file
+  ansible.builtin.raw: cat "//'{{ parmlib | d(ansible_user) | upper }}.PARMLIB(CONFIG)'"
+  changed_when: false
+  register: config_command_output
+
+- name: Set values from CONFIG parameter file
+  ansible.builtin.set_fact:
+    label: "{{ config_command_output.stdout |
+      regex_search('LABEL\\s*=?\\s*(\\S+)', '\\1') | join(',') | regex_replace('{label}', data) }}"
+
+- name: Execute command to change label
+  ansible.builtin.raw: tsocmd "ALTUSER {{ user }} {{ label }}"
+  no_log: true
+  changed_when: true
+  register: tsocmd_result

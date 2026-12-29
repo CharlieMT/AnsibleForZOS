@@ -1,0 +1,14 @@
+---
+- name: Create group (role) tasks
+  block:
+    - name: Create group (role)
+      delegate_to: vmware_bridge_host
+      community.vmware.vmware_local_role_manager:
+        hostname: "{{ device_address }}"
+        port: "{{ device_port }}"
+        username: "{{ device_user }}"
+        password: "{{ device_password }}"
+        local_role_name: "{{ json_uat.group }}"
+        validate_certs: false
+        state: present
+      no_log: true

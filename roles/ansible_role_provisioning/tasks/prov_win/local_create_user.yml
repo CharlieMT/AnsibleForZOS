@@ -1,0 +1,30 @@
+---
+- name: Create user tasks
+  block:
+    - name: Create user with privilege escalation
+      ansible.windows.win_user:
+        name: "{{ json_uat.user }}"
+        fullname: "{{ json_uat.gecos.split('/')[-1] if '/' in json_uat.gecos else json_uat.gecos }}"
+        description: "{{ json_uat.gecos }}"
+        groups: "{{ json_uat.group | regex_replace('^[^/]+/', '') }}"
+        password: "{{ json_uat.password }}"
+        groups_action: add
+        password_expired: "{{ (json_uat.chgpass | default(true) | bool) }}"
+        state: present
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: '{{ ansible_user }}'
+      no_log: true
+
+  rescue:
+    - name: Create user without privilege escalation
+      ansible.windows.win_user:
+        name: "{{ json_uat.user }}"
+        fullname: "{{ json_uat.gecos.split('/')[-1] if '/' in json_uat.gecos else json_uat.gecos }}"
+        description: "{{ json_uat.gecos }}"
+        groups: "{{ json_uat.group | regex_replace('^[^/]+/', '') }}"
+        password: "{{ json_uat.password }}"
+        groups_action: add
+        password_expired: "{{ (json_uat.chgpass | default(true) | bool) }}"
+        state: present
+      no_log: true

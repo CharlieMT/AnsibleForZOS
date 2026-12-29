@@ -1,0 +1,66 @@
+---
+# Validate and set gsma_code with proper fallback logic
+
+- name: Get gsma_code from inventory variables
+  ansible.builtin.set_fact:
+    gsma_code_validated: "{{ gsma_code }}"
+  when:
+    - gsma_code is defined
+    - gsma_code | length > 0
+
+- name: Fallback to blueid_shortcode if gsma_code is absent
+  ansible.builtin.set_fact:
+    gsma_code_validated: "{{ blueid_shortcode }}"
+  when:
+    - gsma_code is not defined or gsma_code | length == 0
+    - blueid_shortcode is defined
+    - blueid_shortcode | length > 0
+
+- name: Overwrite the customer name value if gsma_code is absent
+  ansible.builtin.set_fact:
+    gsma_code_validated: "{{ uat_customer_name }}"
+  when:
+    - gsma_code is not defined or gsma_code | length == 0
+    - blueid_shortcode is not defined or blueid_shortcode | length == 0
+    - uat_customer_name is defined
+    - uat_customer_name | length > 0
+
+- name: Set default value if none of the customer code variables provided
+  ansible.builtin.set_fact:
+    gsma_code_validated: ""
+  when:
+    - gsma_code is not defined or gsma_code | length == 0
+    - blueid_shortcode is not defined or blueid_shortcode | length == 0
+    - uat_customer_name is not defined or uat_customer_name | length == 0
+
+- name: Validate mandatory gsma_code variable
+  ansible.builtin.include_role:
+    name: returncode
+  vars:
+    rc_support: "account"
+    rc_group: "misconfiguration"
+    rc_number: 3057
+    action_name_level1: "generic"
+    rc_message: "Mandatory variable gsma_code, blueid_shortcode or uat_customer_name is not set."
+  when:
+    - gsma_code_validated is not defined or gsma_code_validated | length == 0
+
+- name: Cancel further execution if gsma_code is missing
+  ansible.builtin.set_fact:
+    cancel_execution: true
+  when:
+    - gsma_code_validated is not defined or gsma_code_validated | length == 0
+
+- name: Set acc_id from validated gsma_code
+  ansible.builtin.set_fact:
+    acc_id: "{{ gsma_code_validated }}"
+  when:
+    - gsma_code_validated is defined
+    - gsma_code_validated | length > 0
+
+- name: Set gsma_code from validated value
+  ansible.builtin.set_fact:
+    gsma_code: "{{ gsma_code_validated }}"
+  when:
+    - gsma_code_validated is defined
+    - gsma_code_validated | length > 0

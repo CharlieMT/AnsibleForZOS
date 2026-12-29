@@ -1,0 +1,40 @@
+# RACF Provisioning playbooks use only ansible.builtin.raw commands as most customers
+# don't have Python interpreter installed on the hosts
+---
+- name: Set requires variables
+  ansible.builtin.set_fact:
+    user: "{{ json_uat.user }}"
+    group: "{{ json_uat.group }}"
+    special_groups:
+      - "SPECIAL"
+      - "OPERATIONS"
+      - "AUDITOR"
+      - "ROAUDIT"
+    uid_group:
+      - "UID0"
+  delegate_to: 127.0.0.1
+  no_log: true
+
+- name: Add user to regular group
+  ansible.builtin.raw: tsocmd "CONNECT {{ user }} GROUP({{ group }})"
+  no_log: true
+  register: tsocmd_result
+  changed_when: true
+  when: group | upper not in special_groups and group | upper not in uid_group
+  failed_when: tsocmd_result.rc | int > 0 and "CONNECTION NOT MODIFIED" not in tsocmd_result.stdout | upper
+
+- name: Add user to special group
+  ansible.builtin.raw: tsocmd "ALU {{ user }} {{ group }}"
+  no_log: true
+  register: tsocmd_result
+  changed_when: true
+  when: group | upper in special_groups and group | upper not in uid_group
+  failed_when: tsocmd_result.rc | int > 0 and "CONNECTION NOT MODIFIED" not in tsocmd_result.stdout | upper
+
+- name: Add user to UID0 group
+  ansible.builtin.raw: tsocmd "ALU {{ user }} OMVS(UID(0) SHARED)"
+  no_log: true
+  register: tsocmd_result
+  changed_when: true
+  when: group | upper not in special_groups and group | upper in uid_group
+  failed_when: tsocmd_result.rc | int > 0 and "CONNECTION NOT MODIFIED" not in tsocmd_result.stdout | upper

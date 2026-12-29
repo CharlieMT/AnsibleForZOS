@@ -1,0 +1,20 @@
+---
+- name: Add user to group tasks
+  block:
+    - name: Add user to group with privilege escalation
+      ansible.windows.win_user:
+        name: "{{ json_uat.user }}"
+        groups: "{{ json_uat.group | regex_replace('^[^/]+/', '') }}"
+        groups_action: add
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: '{{ ansible_user }}'
+      no_log: true
+
+  rescue:
+    - name: Add user to group without privilege escalation
+      ansible.windows.win_user:
+        name: "{{ json_uat.user }}"
+        groups: "{{ json_uat.group | regex_replace('^[^/]+/', '') }}"
+        groups_action: add
+      no_log: true

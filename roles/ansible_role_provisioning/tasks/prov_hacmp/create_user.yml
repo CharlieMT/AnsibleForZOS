@@ -1,0 +1,30 @@
+# HACMP Provisioning playbooks use ansible.builtin.command commands as currently there
+# are no stable ansible modules for managing users on HACMP clusters
+---
+- name: Non-Kerberos Tasks
+  when: os_family != 'hacmp_kerberos'
+  block:
+    - name: Create user for non-Kerberos servers
+      ansible.builtin.command: '{{ fix_args }} cl_mkuser -cspoc-g ssd_rg gecos="{{ json_uat.gecos }}" {{ json_uat.user }}'
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Set password for non-Kerberos servers
+      ansible.builtin.command: '{{ fix_args }} cl_chpasswd -cspoc-g ssd_rg {{ json_uat.user }} {{ json_uat.password }}'
+      changed_when: true
+      become: true
+      no_log: true
+
+- name: Kerberos Tasks
+  when: os_family == 'hacmp_kerberos'
+  block:
+    - name: Create user for Kerberos servers
+      ansible.builtin.command: '{{ fix_args }} cl_mkuser -cspoc-g ssd_rg gecos="{{ json_uat.gecos }}" {{ registry_system }} {{ json_uat.user }}'
+      changed_when: true
+      become: true
+      no_log: true
+
+- name: Set remediate message
+  ansible.builtin.set_fact:
+    remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'

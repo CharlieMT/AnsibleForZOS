@@ -1,0 +1,31 @@
+---
+- name: Enable user tasks
+  block:
+    - name: Enable user on Linux
+      when: os_platform == 'linux'
+      ansible.builtin.user:
+        name: "{{ json_uat.user }}"
+        password_lock: false
+        update_password: always
+      become: true
+      no_log: true
+
+    - name: Enable user on AIX
+      # Using a shell command as ansible.builtin.user cannot handle setting the password unlocking on AIX
+      when: os_platform == 'aix'
+      ansible.builtin.command: "chuser account_locked=false {{ json_uat.user }}"
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Enable user on Solaris
+      # Using a shell command as ansible.builtin.user cannot handle setting the password unlocking on Solaris and HP-UX
+      when: os_platform == 'solaris' or os_platform == 'hp-ux'
+      ansible.builtin.command: "passwd -u {{ json_uat.user }}"
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Set remediate message
+      ansible.builtin.set_fact:
+        remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'

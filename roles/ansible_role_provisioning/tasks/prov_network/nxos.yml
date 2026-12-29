@@ -1,0 +1,43 @@
+---
+- name: Nexus OS Playbook
+  block:
+    - name: Add User on Nexus Device
+      no_log: true
+      cisco.nxos.nxos_command:
+        commands:
+          - configure terminal
+          - username {{ json_uat.user }} password {{ json_uat.password }} role network-admin
+          - exit
+      when: json_uat.action == "add_user"
+
+    - name: Reset Password
+      no_log: true
+      cisco.nxos.nxos_command:
+        commands:
+          - configure terminal
+          - username {{ json_uat.user }} password {{ json_uat.password }}
+          - exit
+      when: json_uat.action == "reset_password"
+
+    - name: Enable Secret
+      no_log: true
+      cisco.nxos.nxos_command:
+        commands:
+          - configure terminal
+          - enable secret {{ json_uat.password }}
+          - exit
+      when: json_uat.user == "failsafe" and json_uat.action == "reset_password"
+      failed_when: false
+
+    - name: Remove User
+      cisco.nxos.nxos_command:
+        commands:
+          - configure terminal
+          - no username {{ json_uat.user }}
+          - exit
+      when: json_uat.action == "remove_user"
+
+    - name: Save Configuration
+      cisco.nxos.nxos_command:
+        commands:
+          - copy run st

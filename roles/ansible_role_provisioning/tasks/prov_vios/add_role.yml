@@ -1,0 +1,58 @@
+# VIO (no sudo) Provisioning playbooks use ansible.builtin.shell commands because
+# ansible.builtin.user module doesn't support this AIX variant currently
+---
+- name: Get the current roles list
+  # Ansible module were not used due to not supporting VIOS using role-based access control
+  # Aligned with the UAT team to use the 'lsuser -a roles' command to collect information about the respective roles for a specific user
+  # On VIOS, the default shells (/bin/sh and /bin/ksh) do not support pipefail.
+  # noqa: risky-shell-pipe
+  ansible.builtin.shell: |
+    lsuser -a roles '{{ json_uat.user }}' | awk -F'=' {'print $2'} | sed 's/ //g'
+  register: current_roles
+  changed_when: false
+  no_log: true
+
+- name: Compute new_roles
+  ansible.builtin.set_fact:
+    new_roles: >-
+      {%- if current_roles.stdout is defined -%}
+        {%- if not current_roles.stdout -%}
+          {{ json_uat.group }}
+        {%- else -%}
+          {{ current_roles.stdout ~ ',' ~ json_uat.group if json_uat.group not in current_roles.stdout.split(',') }}
+        {%- endif -%}
+      {%- endif -%}
+  when:
+    - current_roles is defined and current_roles is succeeded
+  no_log: true
+
+- name: Add user to role
+  block:
+    - name: Add user to role (with elevated privileges)
+      when:
+        - current_roles is defined and current_roles is succeeded
+        - new_roles is defined and new_roles
+      ansible.builtin.command: "chuser default_roles={{ new_roles }} roles={{ new_roles }} {{ json_uat.user }}"
+      register: add_role_result
+      changed_when: true
+      become: true
+      no_log: true
+  rescue:
+    - name: Add user to role (without elevated privileges)
+      when:
+        - current_roles is defined and current_roles is succeeded
+        - new_roles is defined and new_roles
+      ansible.builtin.command: "chuser default_roles={{ new_roles }} roles={{ new_roles }} {{ json_uat.user }}"
+      register: add_role_result_elevated
+      changed_when: true
+      become: false
+      no_log: true
+
+- name: Set remediate message
+  ansible.builtin.set_fact:
+    remediation_message: >-
+      {%- if json_uat.group in current_roles.stdout.split(',') -%}
+        User is  already a member of the role.
+      {%- else -%}
+        The action {{ json_uat.action }} was executed successfully for the user on the role.
+      {%- endif -%}

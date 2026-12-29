@@ -1,0 +1,136 @@
+# RACF Provisioning playbooks use only ansible.builtin.raw commands as most customers
+# don't have Python interpreter installed on the hosts
+---
+- name: Set requires variables
+  ansible.builtin.set_fact:
+    user: "{{ json_uat.user }}"
+    data: "{{ json_uat.gecos }}"
+    group: "{{ json_uat.group }}"
+    password: "{{ json_uat.password | default(omit) }}"
+    email: "{{ json_uat.email | default(omit) }}"
+    fullname: "{{ json_uat.fullnm | default(omit) }}"
+    execute_line: "ALU {{ json_uat.user }} TSO("
+    dataset_parmlib: "{{ parmlib | d(ansible_user) | upper }}"
+  delegate_to: 127.0.0.1
+  no_log: true
+
+- name: Read the TSO parameter file
+  ansible.builtin.raw: cat "//'{{ dataset_parmlib }}.PARMLIB(TSO)'"
+  changed_when: false
+  register: tso_command_output
+
+- name: Tranform the parameter list in string
+  ansible.builtin.set_fact:
+    parameters: "{{ tso_command_output.stdout_lines | regex_replace('\\s', '') }}"
+  delegate_to: 127.0.0.1
+
+- name: Parse parameters
+  ansible.builtin.set_fact:
+    execute_line: >-
+      {{ execute_line + (item | regex_search("(.*)=")) +
+      '(' + (item | regex_search("=(.*)")) + ') ' }}
+  loop: "{{ parameters }}"
+  delegate_to: 127.0.0.1
+
+- name: Add closing parenthesis
+  ansible.builtin.set_fact:
+    tso_line: "{{ execute_line | regex_replace('=', '') | trim + ')' }}"
+  delegate_to: 127.0.0.1
+
+- name: Read the CONFIG parameter file
+  ansible.builtin.raw: cat "//'{{ dataset_parmlib }}.PARMLIB(CONFIG)'"
+  changed_when: false
+  register: config_command_output
+
+- name: Set values from CONFIG parameter file
+  ansible.builtin.set_fact:
+    defgrp: "{{ config_command_output.stdout |
+      regex_search('DFLTGRP\\s*=?\\s*(\\S+)', '\\1') | join(',') }}"
+    home: "{{ config_command_output.stdout |
+      regex_search('HOME\\s*=?\\s*(\\S+)', '\\1') | join(',') | regex_replace('{userid}', user) | lower }}"
+    program: "{{ config_command_output.stdout |
+      regex_search('PROGRAM\\s*=?\\s*(\\S+)', '\\1') | join(',') }}"
+    label: "{{ config_command_output.stdout |
+      regex_search('LABEL\\s*=?\\s*(\\S+)', '\\1') | join(',') | regex_replace('{label}', data) }}"
+    group: "{{ config_command_output.stdout |
+      regex_search('OMVSGRP\\s*=?\\s*(\\S+)', '\\1') | join(',') }}"
+
+- name: Execute command to create personal user
+  ansible.builtin.raw: >
+   tsocmd "ADDUSER {{ user }} NAME('{{ fullname }}') DFLTGRP({{ defgrp }}) OWNER({{ defgrp }}) {{ label }}
+   PASSWORD({{ password }}) OMVS(AUTOUID HOME('{{ home }}') PROGRAM('{{ program }}'))
+   WORKATTR(WAEMAIL('{{ email }}'))"
+  no_log: true
+  changed_when: true
+  when: (service_name | lower) is not search("application")
+  register: tsocmd_result
+
+- name: Execute command to create application user
+  ansible.builtin.raw: >
+   tsocmd "ADDUSER {{ user }} NAME('APPLICATION') DFLTGRP({{ defgrp }}) OWNER({{ defgrp }}) {{ label }}
+   NOPASSWORD OMVS(AUTOUID HOME('{{ home }}') PROGRAM('{{ program }}'))"
+  no_log: true
+  changed_when: true
+  when: (service_name | lower) is search("application")
+  register: tsocmd_result
+
+- name: Add TSO segment information
+  ansible.builtin.raw: export TSOPROFILE="noprefix";tsocmd "{{ tso_line }}"
+  changed_when: true
+  no_log: true
+
+- name: Tasks for personal user creation
+  when: (service_name | lower) is not search("application")
+  block:
+    - name: Get catalog info from automation user
+      ansible.builtin.raw: export TSOPROFILE="noprefix";tsocmd "LISTC ENT({{ ansible_user }}) ALIAS ALL"
+      register: listc_command_output
+      changed_when: true
+      no_log: true
+
+    - name: Line search for Master Catalog
+      ansible.builtin.set_fact:
+        master_catalog_line: "{{ item }}"
+      when: item is search("IN-CAT")
+      loop: "{{ listc_command_output.stdout_lines }}"
+      no_log: true
+      delegate_to: 127.0.0.1
+
+    - name: Line search for User Catalog
+      ansible.builtin.set_fact:
+        user_catalog_line: "{{ item }}"
+      when: item is search("USERCAT")
+      loop: "{{ listc_command_output.stdout_lines }}"
+      no_log: true
+      delegate_to: 127.0.0.1
+
+    - name: Extract Master Catalog name from line
+      ansible.builtin.set_fact:
+        master_catalog_name: "{{ master_catalog_line | regex_search('.*\\s(.*)$', '\\1') }}"
+      delegate_to: 127.0.0.1
+
+    - name: Extract User Catalog name from line
+      ansible.builtin.set_fact:
+        user_catalog_name: "{{ user_catalog_line | regex_search('.*-(.*)$', '\\1') }}"
+      delegate_to: 127.0.0.1
+
+    - name: Add User and Master catalogs information
+      ansible.builtin.raw: >
+        export TSOPROFILE="noprefix";tsocmd "DEFINE ALIAS (NAME ({{ user }}) RELATE({{ user_catalog_name | first }}))
+        CAT ('{{ master_catalog_name | first }}')"
+      changed_when: true
+      register: catalog_command_output
+      no_log: true
+
+    - name: Add audit information
+      ansible.builtin.raw: >
+        export TSOPROFILE="noprefix";tsocmd "addsd {{ user }}.** ow({{ user }}) uacc(none) audit(failures(read))"
+      changed_when: true
+      register: audit_command_output
+      no_log: true
+
+    - name: Add profile information
+      ansible.builtin.raw: export TSOPROFILE="noprefix";tsocmd "pe {{ user }}.** ID({{ user }}) AC(A)"
+      changed_when: true
+      register: profile_command_output
+      no_log: true

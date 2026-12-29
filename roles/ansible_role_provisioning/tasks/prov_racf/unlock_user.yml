@@ -1,0 +1,14 @@
+# RACF Provisioning playbooks use only ansible.builtin.raw commands as most customers
+# don't have Python interpreter installed on the hosts
+---
+- name: Set requires variables
+  ansible.builtin.set_fact:
+    user: "{{ json_uat.user }}"
+  delegate_to: 127.0.0.1
+  no_log: true
+
+- name: Execute command to unlock user
+  ansible.builtin.raw: tsocmd "ALTUSER {{ user }} RESUME"
+  no_log: true
+  changed_when: true
+  register: tsocmd_result

@@ -1,0 +1,61 @@
+{
+	"type": "VerticalLayout",
+	"elements": [
+		{
+			"type": "Control",
+			"scope": "#/properties/encoded_command"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/provisioning_type"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/affected_host"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/instance_name"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/os_family"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/service_name"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/parmlib"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/encrypt_credential_name"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/tower_credential_name"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/country_initial"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/org_unit_ad"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/label_ad"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/jumphost_load_balancing"
+		},
+		{
+			"type": "Control",
+			"scope": "#/properties/uat_customer_name"
+		}
+	]
+}

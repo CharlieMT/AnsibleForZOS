@@ -1,0 +1,121 @@
+---
+- name: Create user
+  ansible.builtin.user:
+    name: "{{ json_uat.user }}"
+    comment: "{{ json_uat.gecos }}"
+    group: "{{ json_uat.group }}"
+    password: "{{ (os_platform != 'aix') | ternary(json_uat.password | password_hash('sha512'), omit) }}"
+    expires: "{{ (os_platform != 'aix') | ternary(-1, omit) }}"
+    state: present
+  become: true
+  register: create_user
+  no_log: true
+
+- name: Set remediate message user already exists
+  when: create_user is defined and
+    create_user is not changed and create_user is not failed and create_user is not skipped
+  ansible.builtin.fail:
+    msg: 'User already exists, no action taken.'
+
+- name: Create user tasks
+  # Using a shell command as ansible.builtin.user cannot handle setting the password on AIX
+  when: create_user is defined and create_user is changed
+  block:
+    - name: Set password for AIX servers
+      when: os_platform == 'aix' and os_family != 'kerberos'
+      ansible.builtin.shell: |
+        set -o pipefail
+        echo '{{ json_uat.user }}:{{ json_uat.password }}' | chpasswd
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Set Kerberos SYSTEM and registry
+      # Using a shell command to set the user to kerberos
+      when: os_family is defined and os_family == 'kerberos'
+      ansible.builtin.command: chuser {{ registry_system }} '{{ json_uat.user }}'
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Force password change on next login for Linux servers
+      # Using a shell command as ansible.builtin.user cannot handle setting the password to expire
+      ansible.builtin.command: "chage -d 0 {{ json_uat.user }}"
+      when:
+        - (json_uat.chgpass | default(true) | bool)
+        - os_platform == 'linux'
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Force password change on next login for AIX servers
+      # Using a shell command as ansible.builtin.user cannot handle setting the password to expire
+      ansible.builtin.command: "pwdadm -f ADMCHG {{ json_uat.user }}"
+      when:
+        - (json_uat.chgpass | default(true) | bool)
+        - os_platform == 'aix'
+        - os_family != 'kerberos'
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Force password change on first login for Solaris and HP-UX servers
+      # Using a shell command as ansible.builtin.user cannot handle setting the password to expire
+      ansible.builtin.command: "passwd -f {{ json_uat.user }}"
+      when:
+        - (json_uat.chgpass | default(true) | bool)
+        - os_platform == 'solaris' or os_platform == 'hp-ux'
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Gather current AIX login/rlogin (only if overrides provided)
+      when: >
+        os_platform == 'aix' and
+        (json_uat.aix_login is defined or json_uat.aix_rlogin is defined)
+      ansible.builtin.command: "lsuser -c -a login rlogin {{ json_uat.user }}"
+      register: aix_user_attrs
+      changed_when: false
+      become: true
+
+    - name: Parse current AIX login/rlogin
+      when: >
+        os_platform == 'aix' and
+        (json_uat.aix_login is defined or json_uat.aix_rlogin is defined)
+      ansible.builtin.set_fact:
+        aix_login_current: "{{ (aix_user_attrs.stdout_lines[1].split(':')[1] | lower) }}"
+        aix_rlogin_current: "{{ (aix_user_attrs.stdout_lines[1].split(':')[2] | lower) }}"
+
+    - name: Normalize desired AIX login/rlogin
+      when: >
+        os_platform == 'aix' and
+        (json_uat.aix_login is defined or json_uat.aix_rlogin is defined)
+      ansible.builtin.set_fact:
+        aix_login_desired: >-
+          {{ (json_uat.aix_login is defined)
+            | ternary( ('true' if (json_uat.aix_login | default('') | string | lower) in ['true','yes','1'] else 'false'), omit) }}
+        aix_rlogin_desired: >-
+          {{ (json_uat.aix_rlogin is defined)
+            | ternary( ('true' if (json_uat.aix_rlogin | default('') | string | lower) in ['true','yes','1'] else 'false'), omit) }}
+
+    - name: Set AIX login attribute
+      when:
+        - os_platform == 'aix'
+        - aix_login_desired is defined
+        - aix_login_current != aix_login_desired
+      ansible.builtin.command: "chuser login={{ aix_login_desired | lower }} {{ json_uat.user }}"
+      changed_when: true
+      become: true
+
+    - name: Set AIX rlogin attribute
+      when:
+        - os_platform == 'aix'
+        - aix_rlogin_desired is defined
+        - aix_rlogin_current != aix_rlogin_desired
+      ansible.builtin.command: "chuser rlogin={{ aix_rlogin_desired | lower }} {{ json_uat.user }}"
+      changed_when: true
+      become: true
+
+    - name: Set remediate message
+      ansible.builtin.set_fact:
+        remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'

@@ -1,0 +1,14 @@
+---
+- name: Remove user tasks
+  block:
+    - name: Remove user
+      delegate_to: vmware_bridge_host
+      community.vmware.vmware_local_user_manager:
+        hostname: "{{ device_address }}"
+        port: "{{ device_port }}"
+        username: "{{ device_user }}"
+        password: "{{ device_password }}"
+        local_user_name: "{{ json_uat.user }}"
+        validate_certs: false
+        state: absent
+      no_log: true

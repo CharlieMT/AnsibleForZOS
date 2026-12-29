@@ -1,0 +1,12 @@
+# HACMP Provisioning playbooks use ansible.builtin.command commands as currently there
+# are no stable ansible modules for managing users on HACMP clusters
+---
+- name: Remove user
+  ansible.builtin.command: "{{ fix_args }} cl_rmuser -cspoc-g ssd_rg -p {{ json_uat.user }}"
+  become: true
+  changed_when: true
+  no_log: true
+
+- name: Set remediate message
+  ansible.builtin.set_fact:
+    remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'

@@ -1,0 +1,32 @@
+# RACF Provisioning playbooks use only ansible.builtin.raw commands as most customers
+# don't have Python interpreter installed on the hosts
+---
+- name: Invoke selected provisioning role
+  block:
+    - name: Invoke role
+      ansible.builtin.include_role:
+        name: ansible_role_provisioning
+        tasks_from: prov_racf/{{ json_uat.action }}.yml
+
+    - name: Set remediation message
+      ansible.builtin.set_fact:
+        remediation_message: >-
+          {%- if json_uat.action == "add_group" or json_uat.action == "remove_group" -%}
+            The action {{ json_uat.action }} was executed successfully for the user on the group.
+          {%- elif json_uat.action is search('group') -%}
+            The action {{ json_uat.action }} was executed successfully for group.
+          {%- else -%}
+            The action {{ json_uat.action }} was executed successfully for user.
+          {%- endif -%}
+
+  rescue:
+    - name: UAT action failed
+      when: tsocmd_result.stdout_lines is defined
+      vars:
+        mainframe_output_message: "{{ tsocmd_result.stdout_lines | regex_replace('PASSWORD\\(.+\\)', 'PASSWORD(XXX)') }}"
+      ansible.builtin.fail:
+        msg: "Action {{ json_uat.action }} could not be performed: {{ mainframe_output_message | reject('search', '1') | list }}"
+
+    - name: Failed to invoke role
+      ansible.builtin.fail:
+        msg: "Action {{ json_uat.action }} is not available for mainframe with RACF"

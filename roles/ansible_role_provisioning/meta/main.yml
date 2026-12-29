@@ -1,0 +1,56 @@
+# https://galaxy.ansible.com/docs/contributing/creating_role.html
+---
+galaxy_info:
+  namespace: kyndryl
+  author: >-
+    Felipe Gomes Souza <fgsouza@kyndryl.com>,
+    Giovanni Andretta Carbonero <giovanni.carbonero@kyndryl.com>,
+    Luis Fernando Manesco <Luis.Fernando.Manesco@kyndryl.com>,
+  description: |-
+    The Ansible Role is responsible for provisioning actions in user IDs.
+
+    Following are the systems supported. For more information about the provisioning actions of each system check the docs links below.
+
+    - DB2 - [docs/db2.md](docs/db2.md)
+    - HACMP - [docs/hacmp.md](docs/hacmp.md)
+    - MSSQL - [docs/mssql.md](docs/mssql.md)
+    - Network (asa, ios, iosxr, nxos) - [docs/network.md](docs/network.md)
+    - Oracle - [docs/oracle.md](docs/oracle.md)
+    - RACF - [docs/racf.md](docs/racf.md)
+    - Storage - [docs/storage.md](docs/storage.md)
+    - TSM - [docs/tsm.md](docs/tsm.md)
+    - UNIX (AIX / Linux / Solaris / HP-UX) - [docs/unix.md](docs/unix.md)
+    - VIOS - [docs/vios.md](docs/vios.md)
+    - Vmware - [docs/vmware.md](docs/vmware.md)
+    - WINDOWS (Local / Domain) - [docs/windows.md](docs/windows.md)
+  company: Kyndryl
+  license: Kyndryl Intellectual Property
+  min_ansible_version: '2.15'
+  # https://galaxy.ansible.com/api/v1/platforms/
+  platforms:
+    - {name: AIX, versions: [all]}
+    - {name: GenericLinux, versions: [all]}
+    - {name: GenericUNIX, versions: [all]}
+    - {name: vCenter, versions: [all]}
+  # https://docs.ansible.com/ansible/latest/network/user_guide/platform_index.html
+  # https://galaxy.ansible.com/api/v1/tags/
+  # https://galaxy.ansible.com/api/v1/tags/?search=jump
+  # NOTE: A tag is limited to a single word comprised of alphanumeric characters.
+  #       Maximum 20 tags per collection/playbook/role.
+  galaxy_tags: [
+    # Environment
+    ansible, automation, role, productionready,
+    # Dependency
+    hashivault,
+    # Action
+    provisioning, integration,
+    # Platform
+    unix, windows, network, tsm, storage, oracle, db2, mssql,
+    # Provide
+    useridmanagement,
+    # Runner
+    event, manual,
+    # Target
+    endpoint
+  ]
+dependencies: []

@@ -1,0 +1,87 @@
+# https://galaxy.ansible.com/docs/contributing/creating_role.html
+---
+galaxy_info:
+  namespace: kyndryl
+  author: >-
+    Felipe Gomes Souza <fgsouza@kyndryl.com>,
+    Giovanni Andretta Carbonero <giovanni.carbonero@kyndryl.com>,
+    Luis Fernando Manesco <Luis.Fernando.Manesco@kyndryl.com>,
+  description: This project contains playbooks and roles related to UAT automations performed on endpoints.
+  company: Kyndryl
+  license: Kyndryl Intellectual Property
+  min_ansible_version: '2.15'
+  # https://galaxy.ansible.com/api/v1/platforms/
+  platforms:
+    - {name: AIX, versions: [all]}
+    - {name: EL, versions: [all]}  # CentOS, and RHEL
+    - {name: Debian, versions: [all]}
+    - {name: Fedora, versions: [all]}
+    - {name: FreeBSD, versions: [all]}
+    - {name: GenericBSD, versions: [all]}
+    - {name: GenericLinux, versions: [all]}
+    - {name: GenericUNIX, versions: [all]}
+    - {name: opensuse, versions: [all]}
+    - {name: SLES, versions: [all]}
+    - {name: SmartOS, versions: [all]}
+    - {name: Solaris, versions: [all]}
+    - {name: Ubuntu, versions: [all]}
+    - {name: vCenter, versions: [all]}
+    - {name: Windows, versions: [all]}
+    # https://docs.ansible.com/ansible/latest/network/user_guide/platform_index.html
+    - {name: aos, versions: [all]}
+    - {name: DellOS, versions: [all]}
+    - {name: eos, versions: [all]}
+    - {name: IOS, versions: [all]}
+    - {name: Junos, versions: [all]}
+    - {name: NXOS, versions: [all]}
+    - {name: os10, versions: [all]}
+    - {name: PAN-OS, versions: [all]}
+    - {name: TMOS, versions: [all]}
+  # https://galaxy.ansible.com/api/v1/tags/
+  # https://galaxy.ansible.com/api/v1/tags/?search=jump
+  # NOTE: A tag is limited to a single word comprised of alphanumeric characters.
+  #       Maximum 20 tags per collection/playbook/role.
+  galaxy_tags:
+    # Environment
+    - ansible
+    - automation
+    - project
+    - playbook
+    - role
+    - development
+    - private
+    - production
+    - public
+    # Dependency
+    - hashivault
+    - library
+    - socks5
+    - source
+    - ssh
+    # Action
+    - provision
+    - validation
+    # Platform
+    - aix
+    - bsd
+    - linux
+    - network
+    - solaris
+    - unix
+    - windows
+    # Provide
+    - security
+    # Runner
+    - event
+    - manual
+    # Target
+    - agent
+    - application
+    - asset
+    - database
+    - device
+    - endpoint
+    - host
+    - network
+    - storage
+dependencies: []

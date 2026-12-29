@@ -1,0 +1,18 @@
+---
+- name: Disable user tasks
+  block:
+    - name: Disable user on Standalone Windows with privilege escalation
+      ansible.windows.win_user:
+        name: "{{ json_uat.user }}"
+        account_disabled: true
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: '{{ ansible_user }}'
+      no_log: true
+
+  rescue:
+    - name: Disable user on Standalone Windows without privilege escalation
+      ansible.windows.win_user:
+        name: "{{ json_uat.user }}"
+        account_disabled: true
+      no_log: true

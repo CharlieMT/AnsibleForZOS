@@ -1,0 +1,504 @@
+# https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse_roles.html
+# https://docs.ansible.com/ansible/devel/dev_guide/developing_modules_documenting.html#documentation-block
+---
+argument_specs:
+  # https://docs.ansible.com/ansible/latest/dev_guide/developing_program_flow_modules.html#argument-spec
+  db2:
+    short_description: This Ansible playbook is responsible for provisioning actions in user IDs for DB2 instances on Windows and Unix systems.
+    description: |-
+      This Ansible playbook is responsible for provisioning actions in user IDs for DB2 instances on Windows and Unix systems.
+      The following provisioning actions are available:
+
+      - `add_user` - To add a new user in the instance.
+      - `reset_password` - To reset the password for user.
+      - `remove_user` - To remove the user from the instance.
+      - `unlock_user` - To unlock user and allow to log in.
+      - `disable_user` - To disable the user and prevent it from login in.
+      - `add_privilege` - To add a privilege / role to the user.
+      - `remove_privilege` - To remove a privilege / role from the user.
+    options:
+      action:
+        description: The action that will be performed in the user ID. The allowed actions are listed above in _[Synopsis](#Synopsis)_
+        required: false
+        type: str
+        version_added: 1.0.0
+      instance:
+        description: The affected instance name where the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      user:
+        description: The affected user name that the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      role:
+        description: "The privilege that will be added to or removed from the user.
+          Variable required for the following actions: **add_privilege**, **remove_privilege**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      password:
+        description: "The password that will be added to the user.
+          Variable required for the following actions: **add_user**, **reset_password**."
+        required: false
+        type: str
+        version_added: 1.0.0
+  mssql:
+    short_description: This Ansible playbook is responsible for provisioning actions in MSSQL instances.
+    description: |-
+      This Ansible playbook is responsible for provisioning actions in MSSQL instances.
+      The following provisioning actions are available:
+
+      - `create_user` - To create a new user ID in the instance.
+      - `remove_user` - To remove a user ID from the instance.
+      - `enable_user` - To enable the user and allow to log in.
+      - `disable_user` - To disable the user and prevent it from login in.
+      - `unlock_user` - To unlock the user and allow to log in.
+      - `add_role` - To add a privilege / role to the user.
+      - `remove_role` - To remove a privilege / role from the user.
+      - `reset_password` - To reset the password for user.
+    options:
+      action:
+        description: The action that will be performed in the user ID. The allowed actions are listed above in _[Synopsis](#Synopsis)_
+        required: false
+        type: str
+        version_added: 1.0.0
+      user:
+        description: The affected user name that the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      server:
+        description: "The affected server name where the action will be performed against. Default value: localhost"
+        required: false
+        type: str
+        version_added: 1.0.0
+      role:
+        description: "The role that will be added to or removed from the user.
+          Variable required for the following actions: **add_role**, **remove_role**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      password:
+        description: "The password that will be added to the user.
+          Variable required for the following actions: **create_user**, **unlock_user**, **reset_password**."
+        required: false
+        type: str
+        version_added: 1.0.0
+  network:
+    short_description: This Ansible playbook is responsible for provisioning actions in network (ASA, IOS, IOSXR, NXOS) devices.
+    description: |-
+      This Ansible playbook is responsible for provisioning actions in network (ASA, IOS, IOSXR, NXOS) devices.
+      The following provisioning actions are available:
+
+      - `add_user` - To create a new user ID in the system.
+      - `remove_user` - To remove a user ID from the system.
+      - `reset_password` - To reset the password for user.
+
+      The actions will be taken based on the device OS.
+    options:
+      action:
+        description: The action that will be performed in the user ID. The allowed actions are listed above in _[Synopsis](#Synopsis)_
+        required: false
+        type: str
+        version_added: 1.0.0
+      user:
+        description: The affected user name that the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      password:
+        description: "The password that will be added to the user.
+          Variable required for the following actions: **add_user**, **reset_password**."
+        required: false
+        type: str
+        version_added: 1.0.0
+  oracle:
+    short_description: This Ansible playbook is responsible for provisioning actions in user IDs for Oracle instances on Windows and Unix systems.
+    description: |-
+      This Ansible playbook is responsible for provisioning actions in user IDs for Oracle instances on Windows and Unix systems.
+      The following provisioning actions are available:
+
+      - `add_user` - To add a new user in the instance.
+      - `reset_password` - To reset the password for user.
+      - `remove_user` - To remove the user from the instance.
+      - `unlock_user` - To unlock user and allow to log in.
+      - `disable_user` - To disable the user and prevent it from login in.
+      - `add_privilege` - To add a privilege / role to the user.
+      - `remove_privilege` - To remove a privilege / role from the user.
+    options:
+      action:
+        description: The action that will be performed in the user ID. The allowed actions are listed above in _[Synopsis](#Synopsis)_
+        required: false
+        type: str
+        version_added: 1.0.0
+      instance:
+        description: The affected instance name where the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      user:
+        description: The affected user name that the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      role:
+        description: "The privilege that will be added to or removed from the user.
+          Variable required for the following actions: **add_privilege**, **remove_privilege**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      password:
+        description: "The password that will be added to the user.
+          Variable required for the following actions: **add_user**, **reset_password**."
+        required: false
+        type: str
+        version_added: 1.0.0
+  racf:
+    short_description: This Ansible playbook is responsible for provisioning actions in RACF systems.
+    description: |-
+      This Ansible playbook is responsible for provisioning actions in RACF systems.
+      The following provisioning actions are available:
+
+      - `add_group` - To add a new group to the user.
+      - `create_user` - To create a new user ID in the system.
+      - `disable_user` - To disable the user and prevent it from login in.
+      - `enable_user` - To enable the user and allow to log in.
+      - `label_user` - To modify the user ID label attributes.
+      - `remove_group` - To remove a group from the user.
+      - `remove_user` - To remove the user from the system.
+      - `reset_password` - To reset the password for user.
+      - `unlock_user` - To unlock the user and allow to log in.
+    options:
+      action:
+        description: The action that will be performed in the user ID. The allowed actions are listed above in _[Synopsis](#Synopsis)_
+        required: false
+        type: str
+        version_added: 1.0.0
+      user:
+        description: The affected user name that the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      group:
+        description: "The group name that will be used to perform the action in the user.
+          Variable required for the following actions: **add_group**, **create_user**, **remove_group**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      gecos:
+        description: "The description of the user ID label. Variable required for the following actions: **create_user**, **label_user**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      email:
+        description: "The email of the user ID. Variable required for the following actions: **create_user**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      fullnm:
+        description: "The full name of the user ID. Variable required for the following actions: **create_user**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      password:
+        description: "The password that will be added to the user.
+          Variable required for the following actions: **create_user**, **reset_password**."
+        required: false
+        type: str
+        version_added: 1.0.0
+  storage:
+    short_description: This Ansible playbook is responsible for provisioning actions in Storage devices.
+    description: |-
+      This Ansible playbook is responsible for provisioning actions in Storage devices.
+      The following provisioning actions are available:
+
+      - `create_user` - To create a new user ID in the instance.
+      - `reset_password` - To reset the password for user.
+      - `remove_user` - To remove a user ID from the instance.
+      - `add_role` - To add a privilege / role to the user.
+      - `remove_role` - To remove a privilege / role from the user.
+    options:
+      action:
+        description: The action that will be performed in the user ID. The allowed actions are listed above in _[Synopsis](#Synopsis)_
+        required: false
+        type: str
+        version_added: 1.0.0
+      user:
+        description: The affected user name that the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      description:
+        description: "The description that will be added in the user ID profile."
+        required: false
+        type: str
+        version_added: 1.0.0
+      role:
+        description: "The role that will be added to or removed from the user.
+          Variable required for the following actions: **create_user**, **add_role**, **remove_role**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      password:
+        description: "The password that will be added to the user.
+          Variable required for the following actions: **create_user**, **reset_password**."
+        required: false
+        type: str
+        version_added: 1.0.0
+  tsm:
+    short_description: This Ansible playbook is responsible for provisioning actions in TSM systems.
+    description: |-
+      This Ansible playbook is responsible for provisioning actions in TSM systems.
+      The following provisioning actions are available:
+
+      - `create_user` - To create a new user ID in the instance.
+      - `reset_password` - To reset the password for user.
+      - `reset_app_password` - To reset the password for application user.
+      - `add_group` - To add a new group to the user.
+      - `remove_group` - To remove a group from the user.
+      - `unlock_user` - To unlock the user and allow to log in.
+      - `disable_user` - To disable the user and prevent it from login in.
+      - `enable_user` - To enable the user and allow to log in.
+      - `remove_user` - To remove a user ID from the instance.
+
+      Check the section _[Prerequisites](#Prerequisites)_ for more information about TSM prerequisites needed.
+    options:
+      action:
+        description: The action that will be performed in the user ID. The allowed actions are listed above in _[Synopsis](#Synopsis)_
+        required: false
+        type: str
+        version_added: 1.0.0
+      user:
+        description: The affected user name that the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      group:
+        description: "The group name that will be used to perform the action in the user.
+          or that will be used to perform the action in the user. Variable required for the following actions: **add_group**, **remove_group**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      gecos:
+        description: "The description of the user ID label. Variable required for the following actions: **create_user**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      password:
+        description: "The password that will be added to the user.
+          Variable required for the following actions: **create_user**, **reset_password**, **reset_app_password**."
+        required: false
+        type: str
+        version_added: 1.0.0
+  unix:
+    short_description: This Ansible playbook is responsible for provisioning actions in UNIX based systems.
+    description: |-
+      This Ansible playbook is responsible for provisioning actions in UNIX based systems.
+      The following provisioning actions are available:
+
+      - `add_group` - To add a new group to the user.
+      - `create_group` - To create a new group in the system.
+      - `create_user` - To create a new user ID in the system.
+      - `delete_group` - To delete a group from the system.
+      - `disable_user` - To disable the user and prevent it from login in.
+      - `enable_user` - To enable the user and allow to log in.
+      - `label_user` - To modify the user ID label attributes.
+      - `remove_group` - To remove a group from the user.
+      - `remove_user` - To remove the user from the system.
+      - `reset_app_password` - To reset the password for application user.
+      - `reset_password` - To reset the password for user.
+      - `unlock_user` - To unlock the user and allow to log in.
+    options:
+      action:
+        description: The action that will be performed in the user ID. The allowed actions are listed above in _[Synopsis](#Synopsis)_
+        required: false
+        type: str
+        version_added: 1.0.0
+      user:
+        description: The affected user name that the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      group:
+        description: "The affected group name that the action will be performed against,
+          or that will be used to perform the action in the user. Variable required for the following actions: **add_group**,
+          **create_group**, **create_user**, **delete_group**, **remove_group**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      gecos:
+        description: "The description of the user ID label. Variable required for the following actions: **create_user**, **label_user**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      password:
+        description: "The password that will be added to the user.
+          Variable required for the following actions: *create_user**, **reset_password**, **reset_app_password**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      aix_login:
+        description: >-
+          (AIX only, create_user) Optional override for the /etc/security/user stanza attribute 'login'.
+          If omitted the system default is preserved. Accepts true/false.
+        required: false
+        type: bool
+        version_added: 4.2.0
+      aix_rlogin:
+        description: >-
+          (AIX only, create_user) Optional override for the /etc/security/user stanza attribute 'rlogin'.
+          If omitted the system default is preserved. Accepts true/false.
+        required: false
+        type: bool
+        version_added: 4.2.0
+  vios:
+    short_description: This Ansible playbook is responsible for provisioning actions in VIOS based systems.
+    description: |-
+      This Ansible playbook is responsible for provisioning actions in VIOS based systems.
+      The following provisioning actions are available:
+
+      - `add_role` - To add a new role to the user.
+      - `create_user` - To create a new user ID in the system.
+      - `disable_user` - To disable the user and prevent it from login in.
+      - `enable_user` - To enable the user and allow to log in.
+      - `label_user` - To modify the user ID label attributes.
+      - `remove_role` - To remove a role from the user.
+      - `remove_user` - To remove the user from the system.
+      - `reset_app_password` - To reset the password for application user.
+      - `reset_password` - To reset the password for user.
+      - `unlock_user` - To unlock the user and allow to log in.
+    options:
+      action:
+        description: The action that will be performed in the user ID. The allowed actions are listed above in _[Synopsis](#Synopsis)_
+        required: false
+        type: str
+        version_added: 1.0.0
+      user:
+        description: The affected user name that the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      group:
+        description: "The affected role name that the action will be performed against,
+          or that will be used to perform the action in the user. Variable required for the following actions: **add_role**,
+          **create_user**, **remove_role**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      gecos:
+        description: "The description of the user ID label. Variable required for the following actions: **create_user**, **label_user**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      password:
+        description: "The password that will be added to the user.
+          Variable required for the following actions: *create_user**, **reset_password**, **reset_app_password**."
+        required: false
+        type: str
+        version_added: 1.0.0
+  vmware:
+    short_description: This Ansible playbook is responsible for provisioning actions in Vmware systems.
+    description: |-
+      This Ansible playbook is responsible for provisioning actions in Vmware systems.
+      The following provisioning actions are available:
+
+      - `add_group` - To add a new group to the user.
+      - `create_group` - To create a new group in the system.
+      - `create_user` - To create a new user ID in the system.
+      - `delete_group` - To delete a group from the system.
+      - `label_user` - To modify the user ID label attributes.
+      - `remove_group` - To remove a group from the user.
+      - `remove_user` - To remove the user from the system.
+      - `reset_app_password` - To reset the password for application user.
+      - `reset_password` - To reset the password for user.
+
+      Check the section _[Prerequisites](#Prerequisites)_ for more information about Vmware prerequisites needed.
+    options:
+      action:
+        description: The action that will be performed in the user ID. The allowed actions are listed above in _[Synopsis](#Synopsis)_
+        required: false
+        type: str
+        version_added: 1.0.0
+      user:
+        description: The affected user name that the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      group:
+        description: "The affected group name that the action will be performed against,
+          or that will be used to perform the action in the user. Variable required for the following actions: **add_group**,
+          **create_group**, **delete_group**, **remove_group**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      gecos:
+        description: "The description of the user ID label. Variable required for the following actions: **create_user**, **label_user**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      password:
+        description: "The password that will be added to the user.
+          Variable required for the following actions: *create_user**, **reset_password**, **reset_app_password**."
+        required: false
+        type: str
+        version_added: 1.0.0
+  windows:
+    short_description: This Ansible playbook is responsible for provisioning actions in Windows (AD/local) systems.
+    description: |-
+      This Ansible playbook is responsible for provisioning actions in Windows (AD/local) systems.
+      The following provisioning actions are available:
+
+      - `add_group` - To add a new group to the user.
+      - `create_group` - To create a new group in the system.
+      - `create_user` - To create a new user ID in the system.
+      - `delete_group` - To delete a group from the system.
+      - `disable_user` - To disable the user and prevent it from login in.
+      - `enable_user` - To enable the user and allow to log in.
+      - `label_user` - To modify the user ID label attributes.
+      - `remove_group` - To remove a group from the user.
+      - `remove_user` - To remove the user from the system.
+      - `reset_app_password` - To reset the password for application user.
+      - `reset_password` - To reset the password for user.
+      - `unlock_user` - To unlock the user and allow to log in.
+
+    options:
+      action:
+        description: The action that will be performed in the user ID. The allowed actions are listed above in _[Synopsis](#Synopsis)_
+        required: false
+        type: str
+        version_added: 1.0.0
+      user:
+        description: The affected user name that the action will be performed against.
+        required: false
+        type: str
+        version_added: 1.0.0
+      group:
+        description: "The affected group name that the action will be performed against,
+          or that will be used to perform the action in the user. Variable required for the following actions: **create_user**, **add_group**,
+          **create_group**, **delete_group**, **remove_group**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      gecos:
+        description: "The description of the user ID label. Variable required for the following actions: **create_user**, **label_user**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      ou:
+        description: "The OU name that will be used to perform the action in the user or group."
+        required: false
+        type: str
+        version_added: 1.0.0
+      email:
+        description: "The email of the user ID. Variable required for the following actions: **create_user**, **label_user**."
+        required: false
+        type: str
+        version_added: 1.0.0
+      password:
+        description: "The password that will be added to the user.
+          Variable required for the following actions: *create_user**, **reset_password**, **reset_app_password**."
+        required: false
+        type: str
+        version_added: 1.0.0

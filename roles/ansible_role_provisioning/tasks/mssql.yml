@@ -1,0 +1,15 @@
+---
+- name: MSSQL provisioning module
+  mssql_prov:
+    action: "{{ json_uat.action | d(omit) }}"
+    server: "{{ json_uat.server | d(omit) }}"
+    user: "{{ json_uat.user | d(omit) }}"
+    password: "{{ json_uat.password | d(omit) }}"
+    role: "{{ json_uat.role | d(omit) }}"
+  register: result
+  no_log: true
+
+- name: Set remediation message
+  ansible.builtin.set_fact:
+    remediation_message: "{{ result.msg }}"
+  delegate_to: 127.0.0.1

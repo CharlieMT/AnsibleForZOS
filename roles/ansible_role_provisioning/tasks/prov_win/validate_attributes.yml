@@ -1,0 +1,79 @@
+---
+- name: Set supported AD attribute labels
+  ansible.builtin.set_fact:
+    supported_ad_labels:
+      - pager
+      - description
+      - mail
+      - telephoneNumber
+      - mobile
+      - department
+      - title
+      - streetAddress
+      - st
+      - postalCode
+      - company
+      - physicalDeliveryOfficeName
+      - postOfficeBox
+      - homePhone
+      - ipPhone
+      - extensionAttribute15
+      - info
+  no_log: true
+
+- name: Normalize label_ad input
+  ansible.builtin.set_fact:
+    normalized_label_ad: >-
+      {{
+        (label_ad if (label_ad is not string and label_ad is iterable) else (label_ad | string).split(','))
+        | map('regex_replace', '^\\s+|\\s+$', '')
+        | reject('equalto', '')
+        | list
+      }}
+  when:
+    - label_ad is defined
+    - (label_ad | string | length) > 0
+  no_log: true
+
+- name: Determine candidate AD labels
+  ansible.builtin.set_fact:
+    candidate_ad_labels: "{{ normalized_label_ad if (normalized_label_ad is defined and normalized_label_ad | length > 0)
+      else ([json_uat.label] if json_uat.label is defined and json_uat.label | length > 0 else []) }}"
+  no_log: true
+
+- name: Filter supported AD labels
+  ansible.builtin.set_fact:
+    valid_ad_labels: "{{ candidate_ad_labels | default([]) | select('in', supported_ad_labels) | list }}"
+  no_log: true
+
+- name: Ensure at least one AD label is present
+  ansible.builtin.set_fact:
+    valid_ad_labels: ['description']
+  when: valid_ad_labels | length == 0
+  no_log: true
+
+- name: Initialize dynamic_attribute collection
+  ansible.builtin.set_fact:
+    dynamic_attribute: {}
+  no_log: true
+
+- name: Populate dynamic_attribute entries
+  ansible.builtin.set_fact:
+    dynamic_attribute: "{{ dynamic_attribute | combine({item: json_uat.gecos}) }}"
+  loop: "{{ valid_ad_labels }}"
+  no_log: true
+
+- name: Add static attributes to dynamic_attribute
+  ansible.builtin.set_fact:
+    dynamic_attribute: "{{ (dynamic_attribute | default({})) | combine({
+      'userPrincipalName': (json_uat.user if (domain_name is not defined or domain_name | length == 0) else (json_uat.user ~ '@' ~ domain_name)),
+      'givenName': (
+        (
+          (json_uat.gecos | regex_search('^(?:[^/]*/){4}([^/ ]+)', '\\1') | default([''], true) | first | trim)
+          if ((json_uat.gecos | regex_search('^(?:[^/]*/){4}([^/ ]+)', '\\1') | default([''], true) | first | trim | length) > 0)
+          else json_uat.user
+        )
+      ),
+      'sn': ((json_uat.gecos.split('/')[-1].split(' ')[-1] if ' ' in (json_uat.gecos.split('/')[-1] if '/' in json_uat.gecos else json_uat.gecos) else omit))
+      }) }}"
+  no_log: true

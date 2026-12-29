@@ -1,0 +1,54 @@
+---
+- name: ASA provisioning
+  block:
+    - name: ASA provisioning with no enable
+      block:
+        - name: Add User on ASA Device
+          when: json_uat.action == "add_user"
+          no_log: true
+          cisco.asa.asa_command:
+            commands:
+              - configure terminal
+              - username {{ json_uat.user }} password {{ json_uat.password }} privilege {{ json_uat.privilege }}
+              - exit
+          become: true
+          become_method: ansible.netcommon.enable
+
+        - name: Reset Password
+          when: json_uat.action == "reset_password"
+          no_log: true
+          cisco.asa.asa_command:
+            commands:
+              - configure terminal
+              - username {{ json_uat.user }} password {{ json_uat.password }}
+              - exit
+          become: true
+          become_method: ansible.netcommon.enable
+
+        - name: Enable Secret
+          when: json_uat.user == "failsafe" and json_uat.action == "reset_password"
+          no_log: true
+          cisco.asa.asa_command:
+            commands:
+              - configure terminal
+              - enable secret {{ json_uat.password }}
+              - exit
+          failed_when: false
+          become: true
+          become_method: ansible.netcommon.enable
+
+        - name: Remove User
+          when: json_uat.action == "remove_user"
+          no_log: true
+          cisco.asa.asa_command:
+            commands:
+              - configure terminal
+              - no username {{ json_uat.user }}
+              - exit
+          become: true
+          become_method: ansible.netcommon.enable
+
+- name: Save Configuration
+  cisco.asa.asa_command:
+    commands:
+      - wr

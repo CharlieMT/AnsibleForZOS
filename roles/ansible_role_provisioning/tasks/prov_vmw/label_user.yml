@@ -1,0 +1,15 @@
+---
+- name: Label user tasks
+  block:
+    - name: Label user
+      delegate_to: vmware_bridge_host
+      community.vmware.vmware_local_user_manager:
+        hostname: "{{ device_address }}"
+        port: "{{ device_port }}"
+        username: "{{ device_user }}"
+        password: "{{ device_password }}"
+        local_user_name: "{{ json_uat.user }}"
+        local_user_description: "{{ json_uat.gecos }}"
+        validate_certs: false
+        state: present
+      no_log: true

@@ -1,0 +1,12 @@
+# HACMP Provisioning playbooks use ansible.builtin.command commands as currently there
+# are no stable ansible modules for managing users on HACMP clusters
+---
+- name: Unlock user on AIX
+  ansible.builtin.command: '{{ fix_args }} cl_chuser -cspoc-g ssd_rg "unsuccessful_login_count=0" {{ json_uat.user }}'
+  changed_when: true
+  become: true
+  no_log: true
+
+- name: Set remediate message
+  ansible.builtin.set_fact:
+    remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'

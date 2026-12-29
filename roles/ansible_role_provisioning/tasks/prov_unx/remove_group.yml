@@ -1,0 +1,34 @@
+---
+- name: Remove user from group tasks
+  block:
+    - name: Get the current groups list
+      ansible.builtin.command: "groups {{ json_uat.user }}"
+      register: current_groups
+      no_log: true
+      changed_when: false
+
+    - name: Create an empty new groups list (needed)
+      ansible.builtin.set_fact:
+        new_groups_list: []
+
+    - name: Parse the current groups list
+      ansible.builtin.set_fact:
+        current_groups_list: "{{ current_groups.stdout.replace(json_uat.user + ' : ', '').split(' ') }}"
+      no_log: true
+
+    - name: Build the remaining groups list (remove the requested group)
+      ansible.builtin.set_fact:
+        new_groups_list: "{{ current_groups_list | difference([json_uat.group]) }}"
+      no_log: true
+
+    - name: Add user to the remaining groups
+      ansible.builtin.user:
+        name: "{{ json_uat.user }}"
+        groups: "{{ new_groups_list }}"
+        append: false
+      become: true
+      no_log: true
+
+    - name: Set remediate message
+      ansible.builtin.set_fact:
+        remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user on the group.'

@@ -1,0 +1,31 @@
+---
+- name: Disable user tasks
+  block:
+    - name: Disable user on Linux
+      when: os_platform == 'linux'
+      ansible.builtin.user:
+        name: "{{ json_uat.user }}"
+        password_lock: true
+        update_password: always
+      become: true
+      no_log: true
+
+    - name: Disable user on AIX
+      # Using a shell command as ansible.builtin.user cannot handle setting password locking on AIX
+      when: os_platform == 'aix'
+      ansible.builtin.command: "chuser account_locked=true {{ json_uat.user }}"
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Disable user on Solaris and HP-UX
+      # Using a shell command as ansible.builtin.user cannot handle setting password locking on Solaris and HP-UX
+      when: os_platform == 'solaris' or os_platform == 'hp-ux'
+      ansible.builtin.command: "passwd -l {{ json_uat.user }}"
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Set remediate message
+      ansible.builtin.set_fact:
+        remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'

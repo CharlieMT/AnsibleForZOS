@@ -1,0 +1,12 @@
+.cache
+**/.DS_Store
+**/.vscode
+**/*.log
+**/__pycache__/*
+**/*.lock
+**/*.retry
+.cz.toml
+.lefthook-local
+.lefthook-local.yml
+lefthook-local.yml
+release_notes.md

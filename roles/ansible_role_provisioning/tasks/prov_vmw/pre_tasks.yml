@@ -1,0 +1,60 @@
+---
+- name: Set pre_task rc
+  ansible.builtin.set_fact:
+    rc_number: 1016
+
+- name: Set VMware device information
+  when:
+    - not tower_cred_found
+    - hashicorp_cred_found | bool
+  vars:
+    vmware_vault_secret: 'secret=credentials/{{ country_initial | lower }}/{{ gsma_code }}/connection/vmware/standalone/{{ inventory_hostname | lower }}/'
+    device_user: "{{ lookup('env', 'VMWARE_SSOUSER') }}"
+    device_password: "{{ lookup('env', 'VMWARE_SSOPWD') }}"
+  ansible.builtin.set_fact:
+    device_user: "{{ device_user if device_user != '' else lookup('community.hashi_vault.hashi_vault', vmware_vault_secret ~ 'identity:credential') }}"
+    device_password: "{{ device_password if device_password != '' else lookup('community.hashi_vault.hashi_vault', vmware_vault_secret ~ 'secret:secret') }}"
+    device_port: "{{ lookup('community.hashi_vault.hashi_vault', vmware_vault_secret ~ 'identity:port') | d('443') }}"
+    device_address: '{{ hostvars[inventory_hostname].ansible_host }}'
+    device_name: '{{ inventory_hostname }}'
+  delegate_to: 127.0.0.1
+  no_log: true
+
+- name: Block of get credential infos
+  when:
+    - tower_cred_found | bool
+  block:
+    - name: Get VMware device information from Tower
+      ansible.builtin.include_role:
+        name: ansible_role_provisioning
+        tasks_from: credentials/get_credentials_info.yml
+
+    - name: Set component output variable to Vmware
+      vars:
+        vmware_credential_infos: "{{ out_decrypt_credentials['stdout'] }}"
+      ansible.builtin.set_fact:
+        device_user: "{{ vmware_credential_infos['VMWARE_SSOUSER'] }}"
+        device_password: "{{ vmware_credential_infos['VMWARE_SSOPWD'] }}"
+        device_port: 443
+        device_address: '{{ hostvars[inventory_hostname].ansible_host }}'
+        device_name: '{{ inventory_hostname }}'
+      no_log: true
+
+- name: Add the JH to the In-Memory inventory
+  register: add_host
+  ansible.builtin.add_host:
+    # Groups (this is strictly required for properly gathering connection information from client's inventory)
+    groups: "{{ gsma_code }}_grp_cred_unix"
+    # Required vars
+    name: "vmware_bridge_host"
+    ansible_ssh_common_args: ""
+    work_dir: '/tmp/ssh_proxy_{{ gsma_code }}'
+    ansible_host: '{{ jh1_ip }}'
+    ansible_user: '{{ jh1_ssh_user }}'
+    ansible_port: "{{ jh1_ssh_port }}"
+    # Device Address: IP address of the VMWare ESXi host
+    os: "linux"
+    vmware_bridge_host:
+      hostname: "vmware_bridge_host"
+  delegate_to: 127.0.0.1
+  no_log: true

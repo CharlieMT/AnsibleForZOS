@@ -1,0 +1,22 @@
+---
+- name: Create Tunnel in Jumphost
+  when:
+    - prov_type | lower == "network"
+    - jh1_ip is defined
+  block:
+    - name: Network and Netmiko ProxyCommand setup (run_once)
+      ansible.builtin.include_tasks: tasks/network_proxycommand.yml
+      args:
+        apply:
+          run_once: true
+
+- name: Invoke role
+  vars:
+    type_os: "{{ os_type | lower }}"
+  ansible.builtin.include_role:
+    name: ansible_role_provisioning
+    tasks_from: prov_network/{{ network_os_type[type_os] }}.yml
+
+- name: Set remediation message
+  ansible.builtin.set_fact:
+    remediation_message: "Action {{ json_uat.action }} was executed successfully for the user."

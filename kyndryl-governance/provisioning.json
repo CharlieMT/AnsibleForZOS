@@ -1,0 +1,118 @@
+{
+    "definitions": {},
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://github.com/kyndryl-global-delivery/ansible_project_uat/kyndryl-governance/provisioning.json",
+    "title": "Asset parameters, by default applied into extra_vars",
+    "type": "object",
+    "required": ["encoded_command", "provisioning_type", "affected_host", "os_family"],
+    "properties": {
+            "encoded_command": {
+                    "$id": "#root/encoded_command",
+                    "title": "UAT encoded command",
+                    "description": "Information received from UAT - encrypted Json string, containing provisionig action and correspondig parameters - No default.",
+                    "type": "string",
+                    "example": "VCqFeCdkalRo/84nrnGr4Gw1VCsgIicJ7MPXLn0Xy8g6pJUFPYywQ5LfQlUhb8cq\ns1J5gCAfZS9MGigUTl9BFgiN4zvDNocLNLvkh987Pskzjsyc5eP5B1d2hTfgDXUV\njcT6Pop0jwzAQVovzkZdVQ3VTUkBD+Ad+vrM0PTG4AM8rdOIdoo1M9phSTunP4/8\noBrDIJa2qJxPi74i+ZOrEEuCYfBuDYV9nm8PL/0E3HUEZEYvOZCtTqA50h4eXO8g\nw+JrCIQkAZVXBE2xl7FtiM0ks2YBsbwyfVNKyoM+IU6AQKNYZRGER5SFtMm5noK6\naYCOzlCUvtBXV56HoOpIR0kzxRkkhUqr/0jCPq+azvDXMANUrT6U3lfkizMMpym1\nQbOwN7dgXRqXcxvbqzwQtEYFcGPJ62GpV3wBXufe67RBs9741cplQh8Uqa7nELyl\nYa+KLOYpCeOjeQJU/guzzJf8qxffQcgNYSIIFZliacSjF4sZG2VdPj2KqcP0j5sV\nwh2wpFvhC7MfSIVSbz8rsPWDW3p67iu9IvTzCF5vK4FBetkftxdbm0c6rNVFPRK8\nYuk8ViQevOnTOm0Z/2IRp",
+                    "pattern": "^\\S+$"
+            },
+            "provisioning_type": {
+                    "$id": "#root/provisioning_type",
+                    "title": "UAT provisioning type",
+                    "description": "Information received from UAT - The provisioning type that determines the OS that the provisioning action will be executed.",
+                    "type": "string",
+                    "enum": ["BROADCOM_BROCADE","broadcom_brocade","DB2","db2","ESXI","esxi","HACMP_KERBEROS","hacmp_kerberos","HACMP","hacmp","MSSQL","mssql","NETWORK","network","ORACLE","oracle","RACF","racf","STORAGE","storage","TSM","tsm","UNIX","unix","VIOS","vios","WINDOWS","windows","VIO","vio"]
+            },
+            "affected_host": {
+                    "$id": "#root/affected_host",
+                    "title": "Affected host",
+                    "description": "Information received from AS - Pattern to define the hosts and/or groups in Ansible inventory you want to execute against - No default.",
+                    "type": "string",
+                    "example": "servername01",
+                    "pattern": "^\\S+$"
+            },
+            "instance_name": {
+                    "$id": "#root/instance_name",
+                    "title": "Instance name",
+                    "description": "Information received from UAT - Pattern to define the instance name where the provisioning action will be executed against.",
+                    "type": "string",
+                    "pattern": "^\\S+$"
+            },
+            "os_family": {
+                    "$id": "#root/os_family",
+                    "title": "OS family",
+                    "description": "Information received from UAT - It contains the os_type registered in UAT for the device, for example: linux, unix, windows, ad, hacmp, hacmp_kerberos, kerberos...",
+                    "type": "string",
+                    "enum": ["AD","ad","AIX","aix","ASA","asa","BROADCOM_BROCADE","broadcom_brocade","ciscoasa","ciscoios","ciscoiosxr","cisconxos","DB2","db2","ESXI","esxi","FOS","fos","HACMP_KERBEROS","hacmp_kerberos","HACMP","hacmp","HPUX","hpux","IBM_V7000","ibm_v7000","IBM_SVC","ibm_svc","IBM_V5000","ibm_v5000","IBM_FLASHSYSTEM","ibm_flashsystem","IOS","ios","IOSXR","iosxr","KERBEROS","kerberos","LINUX","linux","MSSQL","mssql","NXOS","nxos","ORACLE","oracle","RACF","racf","SOLARIS","solaris","TSM","tsm","UNIX","unix","VIO","vio","WINDOWS","windows","VIOS", "vios"]
+            },
+            "service_name": {
+                    "$id": "#root/service_name",
+                    "title": "RACF Service Name",
+                    "description": "Information received from UAT - Required for RACF create and remove users actions. It contains the type of the request, it can be either be Personal or Application.",
+                    "type": "string",
+                    "pattern": "(\\b.*UserID.*\\b|\\b.*Privilege.*\\b)"
+            },
+            "parmlib": {
+                    "$id": "#root/parmlib",
+                    "title": "RACF parmlib",
+                    "description": "Set manually - Required for RACF create, label and remove users actions. Prefix of the DATASET where the configurations required for the playbook execution are located.",
+                    "type": "string",
+                    "pattern": "^\\S+$"
+            },
+            "encrypt_credential_name": {
+                    "$id": "#root/encrypt_credential_name",
+                    "title": "Encrypt credential name",
+                    "description": "Set manually - This variable should be used in case the account does not follow the CACF standards for credential creation and should contain the credential name of the credential type credtype_encrypt.",
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9]{3,4}_cred_encrypt_decrypt$|^all_clients_cred_encrypt_decrypt$"
+            },
+            "tower_credential_name": {
+                    "$id": "#root/tower_credential_name",
+                    "title": "Tower credential name",
+                    "description": "Set manually - This variable should be used in case the account does not follow the CACF standards for credential creation and should contain the credential name of the credential type Ansible Tower refer to CACF docs for further instructions on the credential.",
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9]{3,4}_cred.*_tower.*|^cred_awx_prod$"
+            },
+            "country_initial": {
+                    "$id": "#root/country_initial",
+                    "title": "HashiCorp Vault country initial",
+                    "description": "Set manually - This variable should be used if the client has HashiCorp Vault integration for TSM, Vmware and Windows credentials.",
+                    "type": "string",
+                    "pattern": "^\\S+$"
+            },
+            "org_unit_ad": {
+                    "$id": "#root/org_unit_ad",
+                    "title": "Active Directory Organizational Unit",
+                    "description": "Set manually - Specifies the OU path in Active Directory for user/group creation. Required for AD environments. Do not enter 'NA' as it fails execution. Leave blank if no OU path.",
+                    "type": "string",
+                    "pattern": "^([a-zA-Z0-9=,. _()-]+)$"
+            },
+            "label_ad": {
+                    "$id": "#root/label_ad",
+                    "title": "Windows Label Type",
+                    "description": "Set manually - Choose the Windows attribute that stores the gecos value: pager, description, mail, telephoneNumber, mobile, department, title, streetAddress, st, postalCode, company, physicalDeliveryOfficeName, postOfficeBox, homePhone, ipPhone, extensionAttribute15, info. extensionAttribute15 requires the Exchange AD schema.",
+                    "type": "string",
+                    "pattern": "^(pager|mail|telephoneNumber|mobile|department|title|streetAddress|st|postalCode|company|physicalDeliveryOfficeName|postOfficeBox|homePhone|ipPhone|description|extensionAttribute15|info)$"
+            },
+            "jumphost_load_balancing": {
+                    "$id": "#root/jumphost_load_balancing",
+                    "title": "Enable jumphost load balancing",
+                    "description": "Set manually - false (default): disables load balancing. true: enables the jumphost load balancing feature, distributing traffic across multiple jumphosts to optimize connection efficiency and availability",
+                    "type": "boolean",
+                    "default": false
+            },
+            "uat_customer_name": {
+                    "$id": "#root/uat_customer_name",
+                    "title": "Customer TriCode",
+                    "description": "Set manually - This variable will replace gsma_code if gsma_code is not defined. Customer identifier used across AWX/AAP organizations, credential names and Vault paths. Enter the exact tri-code value registered for the customer.",
+                    "type": "string",
+                    "pattern": "^\\S+$"
+            }
+    },
+"if": {
+        "properties": {
+                "os_family": {"enum": ["RACF","racf"]}
+        }
+},
+"then": {
+    "required": ["service_name","parmlib"]
+  }
+}

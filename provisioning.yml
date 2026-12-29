@@ -1,0 +1,293 @@
+---
+- name: Setting up the prerequisite
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    prov_type: "{{ provisioning_type | lower | replace ('esxi','vmware') }}"
+  vars_files:
+    - vars/main.yml
+
+  tasks:
+    - name: Validate and set gsma_code
+      ansible.builtin.include_role:
+        name: ansible_role_provisioning
+        tasks_from: validate_gsma_code.yml
+
+    - name: Stop execution if gsma_code validation failed
+      ansible.builtin.fail:
+        msg: "Cannot proceed without gsma_code or blueid_shortcode. Please provide one of these variables."
+      when:
+        - cancel_execution is defined
+        - cancel_execution | bool
+
+    - name: Show version in job output
+      ansible.builtin.debug:
+        msg:
+          - "Provisioning Branch/Tag: {{ tower_project_scm_branch | default('N/A') }}"
+          - "Provisioning Revision: {{ tower_project_revision | default('N/A') }}"
+          - "GSMA Code/Account ID: {{ gsma_code }}"
+
+    - name: Set job properties
+      vars:
+        asset_name: "UAT"
+        documentation:
+          default: "https://github.com/kyndryl-global-delivery/ansible_project_uat"
+      ansible.builtin.include_role:
+        name: returncode
+        tasks_from: set_job_properties
+
+    - name: Retrieve and encrypt credential
+      when: get_credentials_only | default(false)
+      block:
+        - name: Include encrypt credential tasks
+          ansible.builtin.include_role:
+            name: ansible_role_provisioning
+            tasks_from: credentials/encrypt.yml
+
+      rescue:
+        - name: RC - Failure
+          vars:
+            rc_codes: "{{ provisioning_rcs.errors }}"
+            search_text: "{{ ansible_failed_result.msg | trim }}"
+          ansible.builtin.include_role:
+            name: ansible_role_provisioning
+            tasks_from: set_rc.yml
+
+        - name: Generate RC
+          ansible.builtin.include_role:
+            name: returncode
+
+        - name: Encrypt credential fail
+          ansible.builtin.fail:
+            msg: Fail in encrypt credential
+
+    - name: Perform jumphost load balancing
+      ansible.builtin.include_role:
+        name: ansible-role-jumphost-lb-failover
+      when:
+        - jumphost_load_balancing | default(false) | bool
+
+    - name: Create Tunnel in Jumphost
+      vars:
+        os_validation: "{{ hostvars[affected_host]['ostype'] | default('') }}"
+      when:
+        - os_validation | lower == 'windows'
+        - not (get_credentials_only | default(false))
+      block:
+        - name: Create Tunnel in Jumphost
+          ansible.builtin.include_role:
+            name: ansible_role_event_socks_tunnel
+
+        - name: Assert socks tunnel creation
+          when: hostvars['localhost']['returncode'] is defined
+          ansible.builtin.assert:
+            that:
+              - hostvars['localhost']['returncode'] == "0"
+            fail_msg: "{{ hostvars['localhost']['returncode_message'] | d('Socks tunnel creation failure') }}"
+
+- name: Run UAT Provisioning
+  hosts: '{{ affected_host | default("") }},!localhost'
+  gather_facts: false
+  vars_files:
+    - vars/main.yml
+  ignore_unreachable: true
+
+  tasks:
+    - name: Credential validation tasks
+      when:
+        - not (get_credentials_only | default(false))
+        - prov_type is defined and prov_type in ['tsm', 'vmware']
+      block:
+        - name: Include credential validation tasks
+          ansible.builtin.include_role:
+            name: ansible_role_provisioning
+            tasks_from: credentials/validation.yml
+
+      rescue:
+        - name: RC - Failure
+          vars:
+            rc_codes: "{{ provisioning_rcs.errors }}"
+            search_text: "{{ ansible_failed_result.msg | trim }}"
+          ansible.builtin.include_role:
+            name: ansible_role_provisioning
+            tasks_from: set_rc.yml
+
+        - name: Generate RC
+          ansible.builtin.include_role:
+            name: returncode
+
+        - name: Credential validation fail
+          ansible.builtin.fail:
+            msg: Fail in credential validation
+
+    - name: Execute Provisioning tasks
+      when: not (get_credentials_only | default(false))
+      block:
+        - name: Block of input control validate
+          block:
+            - name: Run ICV role
+              vars:
+                icv_variable_descriptor: "provisioning.json"
+              ansible.builtin.include_role:
+                name: ansible_role_input_control_validate
+
+        - name: Validate UAT variables
+          register: uat_vars
+          ansible.builtin.assert:
+            that:
+              - id_rsa_uatool is defined and id_rsa_uatool | length > 0
+              - returncode == "0"
+            fail_msg: >
+              "{% if id_rsa_uatool is not defined %}
+                Missing UAT instance variables
+              {% else %}
+                {{ returncode_message }}
+              {% endif %}"
+
+        - name: Block of connection validation
+          when: prov_type | lower not in special_systems
+          block:
+
+            - name: Invoke connection validator
+              vars:
+                cv_skip_endpoint_port_check: true
+                cv_skip_jumphosts_check: true
+                cv_skip_windows_file_check: true
+              ansible.builtin.include_role:
+                name: ansible_role_connection_validator
+
+        - name: Host Connectivity is OK
+          when: returncode == "0" or prov_type | lower in special_systems
+          block:
+            - name: Set os_family when not defined
+              when: os_family is not defined or os_family is defined and not os_family
+              ansible.builtin.set_fact:
+                os_family: '{{ os_type | lower }}'
+
+            - name: Set prov_type when HACMP, hacmp_kerberos or vio
+              when: os_family is defined and os_family in ['hacmp', 'hacmp_kerberos', 'vio']
+              ansible.builtin.set_fact:
+                prov_type: "{{ ['vios', 'hacmp'][os_family in ['hacmp', 'hacmp_kerberos']] }}"
+
+            - name: Decrypt UAT payload
+              ansible.builtin.include_role:
+                name: ansible_role_provisioning
+                tasks_from: json_uat.yml
+
+            - name: Initiate RC based on action and prov_type
+              ansible.builtin.set_fact:
+                rc_number: "{{ provisioning_rcs.actions[json_uat.action].rc_number }}"
+                action_name_level1: "prov_{{ prov_type }}_{{ json_uat.action }}"
+              delegate_to: 127.0.0.1
+
+            # Setting ansible_user as a fact due to issues when calling ansible_user variable with become method.
+            # If ansible_user is set in the inventory or job runtime, there is no issue calling ansible_user with become method.
+            - name: Set ansible_user for Windows
+              when: os_type | lower == "windows"
+              ansible.builtin.set_fact:
+                ansible_user: "{{ ansible_user }}"
+
+            - name: "Call provisioning_{{ prov_type }}"
+              vars:
+                os_platform: "{{ os_type | lower }}"
+              ansible.builtin.include_role:
+                name: ansible_role_provisioning
+                tasks_from: "{{ prov_type }}.yml"
+
+            - name: Remediate SR
+              ansible.builtin.set_fact:
+                component_output:
+                  stdout:
+                    script: 'provisioning.yml'
+                    purpose: REMEDIATION
+                    text_output: "{{ remediation_message }}"
+                rc_success: true
+                rc_number: 0
+                rc_message: "{{ remediation_message }}"
+              delegate_to: 127.0.0.1
+
+          rescue:
+            - name: Component Output - DIAGNOSIS
+              ansible.builtin.set_fact:
+                component_output:
+                  stdout:
+                    script_path: 'provisioning.yml'
+                    purpose: 'DIAGNOSIS'
+                    text_output: >
+                      "{% if ansible_failed_result is defined and ansible_failed_result.stdout is defined and ansible_failed_result.stdout | length > 0 %}
+                        {{ ansible_failed_result.stdout }}
+                      {% elif ansible_failed_result is defined and ansible_failed_result.module_stdout is defined and
+                        ansible_failed_result.module_stdout | length > 0 %}
+                        {{ ansible_failed_result.module_stdout }}
+                      {% elif ansible_failed_result is defined and ansible_failed_result.stderr is defined and ansible_failed_result.stderr | length > 0 %}
+                        {{ ansible_failed_result.stderr }}
+                      {% elif ansible_failed_result is defined and ansible_failed_result.module_stderr is defined and
+                        ansible_failed_result.module_stderr | length > 0 %}
+                        {{ ansible_failed_result.module_stderr }}
+                      {% elif ansible_failed_result is defined and ansible_failed_result.msg is defined and ansible_failed_result.msg | length > 0 %}
+                        {{ ansible_failed_result.msg }}
+                      {% elif failed_python_search_reason is defined %}
+                        {{ failed_python_search_reason }}
+                      {% endif %}"
+
+            - name: RC - DIAGNOSIS
+              vars:
+                rc_codes: "{{ provisioning_rcs.errors }}"
+                search_text: "{{ component_output.stdout.text_output | trim }}"
+              ansible.builtin.include_role:
+                name: ansible_role_provisioning
+                tasks_from: set_rc.yml
+
+        - name: Component Output - ESCALATION
+          when: returncode != "0"
+          ansible.builtin.set_fact:
+            component_output:
+              stdout:
+                script_path: 'provisioning.yml'
+                purpose: 'ESCALATION'
+                text_output: '{{ returncode_message }}'
+          delegate_to: 127.0.0.1
+
+      rescue:
+        - name: Component Output - ESCALATION - Failure
+          ansible.builtin.set_fact:
+            component_output:
+              stdout:
+                script_path: 'provisioning.yml'
+                purpose: 'ESCALATION'
+                text_output: >
+                  "{% if ansible_failed_result is defined and ansible_failed_result.stdout is defined and ansible_failed_result.stdout | length > 0 %}
+                      {{ ansible_failed_result.stdout }}
+                    {% elif ansible_failed_result is defined and ansible_failed_result.module_stdout is defined and
+                      ansible_failed_result.module_stdout | length > 0 %}
+                      {{ ansible_failed_result.module_stdout }}
+                    {% elif ansible_failed_result is defined and ansible_failed_result.stderr is defined and ansible_failed_result.stderr | length > 0 %}
+                      {{ ansible_failed_result.stderr }}
+                    {% elif ansible_failed_result is defined and ansible_failed_result.module_stderr is defined and
+                      ansible_failed_result.module_stderr | length > 0 %}
+                      {{ ansible_failed_result.module_stderr }}
+                    {% elif ansible_failed_result is defined and ansible_failed_result.msg is defined and ansible_failed_result.msg | length > 0 %}
+                      {{ ansible_failed_result.msg }}
+                    {% endif %}"
+          delegate_to: 127.0.0.1
+
+        - name: RC - ESCALATION - Failure
+          when: returncode is defined and returncode == "0"
+          vars:
+            rc_codes: "{{ provisioning_rcs.errors }}"
+            search_text: "{{ component_output.stdout.text_output | trim }}"
+          ansible.builtin.include_role:
+            name: ansible_role_provisioning
+            tasks_from: set_rc.yml
+
+    - name: Set job properties in custom stats
+      when: component_output is defined
+      ansible.builtin.set_stats:
+        data:
+          result: "{{ component_output.stdout }}"
+
+    - name: Generate RC
+      when: rc_variables is defined or (returncode is defined and returncode == "0")
+      ansible.builtin.include_role:
+        name: returncode

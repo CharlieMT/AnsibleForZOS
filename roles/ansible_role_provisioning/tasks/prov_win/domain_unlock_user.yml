@@ -1,0 +1,24 @@
+---
+- name: Unlock user tasks
+  block:
+    - name: Unlock user on Windows Domain with privilege escalation
+      microsoft.ad.user:
+        identity: "{{ json_uat.user }}"
+        path: "{{ org_unit_ad if (org_unit_ad is defined and org_unit_ad | length > 0) else (json_uat.ou if json_uat.ou is defined else omit) }}"
+        account_locked: false
+        domain_username: "{{ ansible_user }}"
+        domain_password: "{{ ansible_password }}"
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: '{{ ansible_user }}'
+      no_log: true
+
+  rescue:
+    - name: Unlock user on Windows Domain without privilege escalation
+      microsoft.ad.user:
+        identity: "{{ json_uat.user }}"
+        path: "{{ org_unit_ad if (org_unit_ad is defined and org_unit_ad | length > 0) else (json_uat.ou if json_uat.ou is defined else omit) }}"
+        account_locked: false
+        domain_username: "{{ ansible_user }}"
+        domain_password: "{{ ansible_password }}"
+      no_log: true

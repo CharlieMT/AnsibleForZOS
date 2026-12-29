@@ -1,0 +1,120 @@
+---
+- name: Unlock user tasks
+  block:
+    - name: Unlock user on Linux tasks
+      # Using a shell commands to determine the password locking method on Linux
+      when: os_platform == 'linux'
+      block:
+        - name: Check which locking module is being used
+          block:
+            - name: Check for pam_tally
+              ansible.builtin.command: which pam_tally
+              register: pam_tally_command
+              become: true
+              failed_when: false
+              changed_when: false
+
+            - name: Check for pam_tally2
+              ansible.builtin.command: which pam_tally2
+              register: pam_tally2_command
+              become: true
+              failed_when: false
+              changed_when: false
+
+            - name: Check for faillog
+              ansible.builtin.command: which faillog
+              register: faillog_command
+              become: true
+              failed_when: false
+              changed_when: false
+
+            - name: Check for faillock
+              ansible.builtin.command: which faillock
+              register: faillock_command
+              become: true
+              failed_when: false
+              changed_when: false
+
+        - name: Unlock user based on the locking module found
+          block:
+            - name: Select the command to be run according to the module found
+              ansible.builtin.set_fact:
+                unlock_command: >-
+                  {%- if faillock_command.rc == 0 -%}
+                    {{ faillock_command.stdout | trim }} --user {{ json_uat.user }} --reset
+                  {%- elif pam_tally2_command.rc == 0 -%}
+                    {{ pam_tally2_command.stdout | trim }} --user {{ json_uat.user }} --reset
+                  {%- elif pam_tally_command.rc == 0 -%}
+                    {{ pam_tally_command.stdout | trim }} --user {{ json_uat.user }} --reset
+                  {%- elif faillog_command.rc == 0 -%}
+                    {{ faillog_command.stdout | trim }} --user {{ json_uat.user }} --reset
+                  {%- else -%}
+                    unused
+                  {%- endif -%}
+              delegate_to: 127.0.0.1
+
+            - name: Unlock the user on Linux
+              # Using a shell command to unlock user on Linux as ansible.builtin.user doesn't support this action
+              when: unlock_command != "unused"
+              ansible.builtin.command: "{{ unlock_command }}"
+              changed_when: true
+              register: unlock_linux
+              become: true
+              no_log: true
+
+            - name: Check user account_locked status
+              # Trying to unlock a user thst is not locked on Linux returns a warning, so we must check if it is locked
+              ansible.builtin.command: "passwd -S {{ json_uat.user }}"
+              register: user_lock_state
+              become: true
+              no_log: true
+              changed_when: false
+
+            - name: Unlock user if needed
+              ansible.builtin.command: "passwd -u {{ json_uat.user }}"
+              changed_when: true
+              become: true
+              no_log: true
+              when: user_lock_state.stdout | regex_search('(\sL(K)?[$|\s])')
+
+    - name: Unlock user on AIX
+      # Using a shell command to unlock user on AIX as ansible.builtin.user doesn't support this action
+      when: os_platform == 'aix'
+      ansible.builtin.command: "chuser unsuccessful_login_count=0 {{ json_uat.user }}"
+      changed_when: true
+      register: unlock_aix
+      become: true
+      no_log: true
+
+    - name: Unlock user on Solaris
+      # Using a shell command to unlock user on Solaris as ansible.builtin.user doesn't support this action
+      when: os_platform == 'solaris'
+      block:
+        - name: Check if user is account_locked
+          # Trying to unlock a user thst is not locked on Solaris returns a warning, so we must check if it is locked
+          ansible.builtin.command: "passwd -s {{ json_uat.user }}"
+          register: user_lock_state
+          become: true
+          no_log: true
+          changed_when: false
+
+        - name: Unlock user if needed
+          ansible.builtin.command: "passwd -u {{ json_uat.user }}"
+          changed_when: true
+          register: unlock_solaris
+          become: true
+          no_log: true
+          when: user_lock_state.stdout | regex_search('(\sLK[$|\s])')
+
+    - name: Unlock user on HP-UX
+      # Using a shell command to unlock user on HP-UX as ansible.builtin.user doesn't support this action
+      when: os_platform == 'hp-ux'
+      ansible.builtin.command: "userdbset -d -u {{ json_uat.user }} auth_failures"
+      changed_when: true
+      register: unlock_hp
+      become: true
+      no_log: true
+
+    - name: Set remediate message
+      ansible.builtin.set_fact:
+        remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'

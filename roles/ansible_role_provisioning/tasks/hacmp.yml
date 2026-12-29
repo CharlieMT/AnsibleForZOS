@@ -1,0 +1,16 @@
+# HACMP Provisioning playbooks use ansible.builtin.command commands as currently there
+# are no stable ansible modules for managing users on HACMP clusters
+---
+- name: Set fact for Kerberos
+  when: os_family == 'hacmp_kerberos' and json_uat.action == 'create_user'
+  vars:
+    files: "{{ ['KRB5files', 'KRB5Afiles'][ansible_distribution_major_version | int < 7] }}"
+  ansible.builtin.set_fact:
+    registry_system: registry="{{ files }}" SYSTEM="{{ files }}"
+
+- name: Invoke selected provisioning role
+  vars:
+    fix_args: "/usr/es/sbin/cluster/cspoc/fix_args nop"
+  ansible.builtin.include_role:
+    name: ansible_role_provisioning
+    tasks_from: prov_hacmp/{{ json_uat.action }}.yml

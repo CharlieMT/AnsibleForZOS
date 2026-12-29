@@ -1,0 +1,33 @@
+# code: language=yaml
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+---
+name: Label Check
+
+# yamllint disable-line rule:truthy
+on:
+  # Triggers the workflow on pull request events
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+  workflow_call:
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  forbidden-labels:
+    if: |
+      contains(github.event.pull_request.labels.*.name, '🚨 Harmful code found') ||
+      contains(github.event.pull_request.labels.*.name, '🔒 hold') ||
+      contains(github.event.pull_request.labels.*.name, '🔍 investigation') ||
+      contains(github.event.pull_request.labels.*.name, '🟡 invalid') ||
+      contains(github.event.pull_request.labels.*.name, '🚫 no prod on friday') ||
+      contains(github.event.pull_request.labels.*.name, '👀 on Friday?') ||
+      contains(github.event.pull_request.labels.*.name, '📅 Long holiday ahead')
+
+    runs-on: ubuntu-latest
+
+    steps:
+      # Return failure
+      - name: Block Merge
+        run: exit 1

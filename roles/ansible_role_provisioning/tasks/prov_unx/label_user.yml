@@ -1,0 +1,14 @@
+---
+- name: Label user tasks
+  block:
+    - name: Label user
+      ansible.builtin.user:
+        name: "{{ json_uat.user }}"
+        comment: "{{ json_uat.gecos }}"
+        state: present
+      become: true
+      no_log: true
+
+    - name: Set remediate message
+      ansible.builtin.set_fact:
+        remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'

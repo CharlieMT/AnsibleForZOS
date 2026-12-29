@@ -1,0 +1,22 @@
+---
+- name: Label user tasks
+  block:
+    - name: Label user with privilege escalation
+      ansible.windows.win_user:
+        name: "{{ json_uat.user }}"
+        fullname: "{{ json_uat.gecos.split('/')[-1] if '/' in json_uat.gecos else json_uat.gecos }}"
+        description: "{{ json_uat.gecos }}"
+        state: present
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: '{{ ansible_user }}'
+      no_log: true
+
+  rescue:
+    - name: Label user without privilege escalation
+      ansible.windows.win_user:
+        name: "{{ json_uat.user }}"
+        fullname: "{{ json_uat.gecos.split('/')[-1] if '/' in json_uat.gecos else json_uat.gecos }}"
+        description: "{{ json_uat.gecos }}"
+        state: present
+      no_log: true

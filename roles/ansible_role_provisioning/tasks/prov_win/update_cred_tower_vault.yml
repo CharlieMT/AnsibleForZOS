@@ -1,0 +1,55 @@
+---
+- name: Check server role and update credentials
+  vars:
+    cred_tower_url: "{{ lookup('env', 'TOWER_HOST') | default('') }}"
+    cred_tower_auth: "{{ lookup('env', 'TOWER_OAUTH_TOKEN') | default('') }}"
+    client_list: "{{ client_update_vault | trim | split(',') | lower if client_update_vault is defined else gsma_code | split }}"
+  block:
+    - name: Block HashiCorp Vault credentials
+      vars:
+        vault_check: "{{ lookup('env', 'VAULT_ADDR') }}"
+      when: vault_check | length > 0
+      block:
+        - name: Assert variables to update HashiCorp Vault
+          ansible.builtin.assert:
+            that:
+              - country_initial is defined
+            msg: "Missing country_initial variable."
+
+        - name: Update credentials on HashiCorp Vault for automation user id
+          update_vault_credentials:
+            secret:
+              domain: '{{ ansible_domain }}'
+              is_domain: '{{ True if os_family | lower == "ad" else False }}'
+              secret: "{{ json_uat.password }}"
+              is_controller: '{{ is_controller }}'
+            hostname: "{{ inventory_hostname }}"
+            technology: "Windows"
+            client: "{{ item }}"
+            country: "{{ country_initial | lower }}"
+          loop: '{{ client_list }}'
+          delegate_to: localhost
+
+    - name: Assert variables to update Tower
+      ansible.builtin.assert:
+        that:
+          - os_credential is defined
+          - cred_tower_url | length > 0
+        msg: "Missing variables to update credential in Tower.
+          missing os_credential: {{ false if os_credential is defined else true }}
+          missing Tower credential in the job: {{ false if cred_tower_url | length > 0 else true }}"
+
+    - name: Update credentials on Tower/AWX
+      vars:
+        user_name: '{{ json_uat.user }}'
+        user_password: '{{ json_uat.password }}'
+        credential_name: "{{ os_credential }}"
+        account_id: '{{ item }}'
+      ansible.builtin.include_role:
+        name: ansible_role_awx_credentials
+      loop: '{{ client_list }}'
+
+  rescue:
+    - name: Update credentials failure
+      ansible.builtin.fail:
+        msg: "Failed to update credentials in Vault or Tower. Error: {{ ansible_failed_result }}"

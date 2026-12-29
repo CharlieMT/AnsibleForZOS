@@ -1,0 +1,13 @@
+---
+- name: Set execution RC
+  ansible.builtin.set_fact:
+    rc_variables: >-
+      {%- set rc_variables = {'result': default_rc} -%}
+      {%- for key, value in rc_codes.items() -%}
+        {%- if search_text is search(key) -%}
+          {%- set _ = rc_variables.update({'result': rc_codes[key]}) -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- set _ = rc_variables['result'].update({'rc_message': search_text}) -%}
+      {{ rc_variables['result'] }}
+  delegate_to: 127.0.0.1

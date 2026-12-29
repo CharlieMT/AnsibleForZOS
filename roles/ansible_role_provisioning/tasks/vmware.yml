@@ -1,0 +1,23 @@
+---
+- name: Set up the environment for provisioning
+  block:
+    - name: Vmware pre tasks
+      ansible.builtin.include_role:
+        name: ansible_role_provisioning
+        tasks_from: prov_vmw/pre_tasks.yml
+
+- name: Invoke selected provisioning role
+  ansible.builtin.include_role:
+    name: ansible_role_provisioning
+    tasks_from: prov_vmw/{{ json_uat.action }}.yml
+
+- name: Set remediation message
+  ansible.builtin.set_fact:
+    remediation_message: >-
+      {%- if json_uat.action == "add_group" or json_uat.action == "remove_group" -%}
+        The action {{ json_uat.action }} was executed successfully for the user and the group on the VMWare host.
+      {%- elif json_uat.action is search('group') -%}
+        The action {{ json_uat.action }} was executed successfully for group (role) on VMWare host.
+      {%- else -%}
+        The action {{ json_uat.action }} was executed successfully for user on VMWare host.
+      {%- endif -%}

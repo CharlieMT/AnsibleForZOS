@@ -1,0 +1,20 @@
+---
+- name: Remove user from group tasks
+  block:
+    - name: Remove user from group with privilege escalation
+      ansible.windows.win_user:
+        name: "{{ json_uat.user }}"
+        groups: "{{ json_uat.group | regex_replace('^[^/]+/', '') }}"
+        groups_action: remove
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: '{{ ansible_user }}'
+      no_log: true
+
+  rescue:
+    - name: Remove user from group without privilege escalation
+      ansible.windows.win_user:
+        name: "{{ json_uat.user }}"
+        groups: "{{ json_uat.group | regex_replace('^[^/]+/', '') }}"
+        groups_action: remove
+      no_log: true

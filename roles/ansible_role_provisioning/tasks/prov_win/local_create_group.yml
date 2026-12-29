@@ -1,0 +1,20 @@
+---
+- name: Create group tasks
+  block:
+    - name: Create group with privilege escalation
+      ansible.windows.win_group:
+        name: "{{ json_uat.group | regex_replace('^[^/]+/', '') }}"
+        description: "{{ json_uat.gecos | default(omit) }}"
+        state: present
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: '{{ ansible_user }}'
+      no_log: true
+
+  rescue:
+    - name: Create group without privilege escalation
+      ansible.windows.win_group:
+        name: "{{ json_uat.group | regex_replace('^[^/]+/', '') }}"
+        description: "{{ json_uat.gecos | default(omit) }}"
+        state: present
+      no_log: true

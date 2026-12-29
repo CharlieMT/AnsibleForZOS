@@ -1,0 +1,13 @@
+---
+- name: Remove group tasks
+  block:
+    - name: Remove group
+      ansible.builtin.group:
+        name: "{{ json_uat.group }}"
+        state: absent
+      become: true
+      no_log: true
+
+    - name: Set remediate message
+      ansible.builtin.set_fact:
+        remediation_message: 'The action {{ json_uat.action }} was executed successfully for the group.'

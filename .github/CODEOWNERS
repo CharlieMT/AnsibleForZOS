@@ -1,0 +1,30 @@
+# This file lists the code owners for the repository
+# They are responsible to ensure the BlueOps guidelides
+# are being followed for all changes in the code they own
+# They are also automatically assigned for code review
+
+# Global code owners:
+# You can also use email addresses if you prefer. They'll be
+# used to look up users just like we do for commit author
+# emails.
+* @Nagaraj-Bhure @sarumuga @Sunil-Varma
+
+# GitHub Config Files
+/.git* @Nagaraj-Bhure @sarumuga @Sunil-Varma
+
+# Ansible
+**/*.yaml @Nagaraj-Bhure @sarumuga @Sunil-Varma
+**/*.yml @Nagaraj-Bhure @sarumuga @Sunil-Varma
+
+# Bash
+**/*.sh @Nagaraj-Bhure @sarumuga @Sunil-Varma
+
+# Korn Shell
+**/*.ksh @Nagaraj-Bhure @sarumuga @Sunil-Varma
+
+# Powershell
+**/*.ps1 @Nagaraj-Bhure @sarumuga @Sunil-Varma
+**/*.psd1 @Nagaraj-Bhure @sarumuga @Sunil-Varma
+
+# Python
+**/*.py @Nagaraj-Bhure @sarumuga @Sunil-Varma

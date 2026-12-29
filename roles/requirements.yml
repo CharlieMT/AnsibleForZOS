@@ -1,0 +1,24 @@
+---
+- name: ansible_role_event_socks_tunnel
+  src: git+https://github.com/kyndryl-global-delivery/ansible-role-event-socks-tunnel
+  version: 25.8/main
+
+- name: ansible_role_connection_validator
+  src: git+https://github.com/kyndryl-global-delivery/ansible_role_connection_validator.git
+  version: 6.1/main
+
+- name: returncode
+  src: git+https://github.com/kyndryl-global-delivery/ansible_role_returncode.git
+  version: 1.5/main
+
+- name: ansible_role_awx_credentials
+  src: git+https://github.com/kyndryl-global-delivery/ansible_role_awx_credentials.git
+  version: 1.0/main
+
+- name: ansible_role_input_control_validate
+  src: git+https://github.com/kyndryl-global-delivery/ansible_role_input_control_validate.git
+  version: 3.3/main
+
+- name: ansible-role-jumphost-lb-failover
+  src: git+https://github.com/kyndryl-global-delivery/ansible-role-jumphost-lb-failover.git
+  version: 25.9.0

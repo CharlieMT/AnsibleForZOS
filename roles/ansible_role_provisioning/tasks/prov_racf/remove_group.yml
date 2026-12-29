@@ -1,0 +1,39 @@
+# RACF Provisioning playbooks use only ansible.builtin.raw commands as most customers
+# don't have Python interpreter installed on the hosts
+---
+- name: Set requires variables
+  ansible.builtin.set_fact:
+    user: "{{ json_uat.user }}"
+    group: "{{ json_uat.group }}"
+    special_groups:
+      - "SPECIAL"
+      - "OPERATIONS"
+      - "AUDITOR"
+      - "ROAUDIT"
+    uid_group:
+      - "UID0"
+  delegate_to: 127.0.0.1
+
+- name: Remove user from regular group
+  ansible.builtin.raw: tsocmd "REMOVE {{ user }} GROUP({{ group }})"
+  no_log: true
+  register: tsocmd_result
+  when: group | upper not in special_groups and group | upper not in uid_group
+  changed_when: true
+  failed_when: tsocmd_result.rc | int > 0 and "CONNECTION NOT MODIFIED" not in tsocmd_result.stdout | upper
+
+- name: Remove user from special group
+  ansible.builtin.raw: tsocmd "ALU {{ user }} NO{{ group }}"
+  no_log: true
+  register: tsocmd_result
+  when: group | upper in special_groups
+  changed_when: true
+  failed_when: tsocmd_result.rc | int > 0 and "CONNECTION NOT MODIFIED" not in tsocmd_result.stdout | upper
+
+- name: Remove user from UID0 group
+  ansible.builtin.raw: tsocmd "ALU {{ user }} OMVS(NOUID)"
+  no_log: true
+  register: tsocmd_result
+  when: group | upper in uid_group
+  changed_when: true
+  failed_when: tsocmd_result.rc | int > 0 and "CONNECTION NOT MODIFIED" not in tsocmd_result.stdout | upper

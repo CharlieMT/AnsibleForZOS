@@ -1,0 +1,70 @@
+# VIO (no sudo) Provisioning playbooks use ansible.builtin.shell commands because
+# ansible.builtin.user module doesn't support this AIX variant currently
+---
+- name: Create user for VIO server
+  block:
+    - name: Create user with privilege escalation
+      ansible.builtin.user:
+        name: "{{ json_uat.user }}"
+        comment: "{{ json_uat.gecos }}"
+        state: present
+      become: true
+      no_log: true
+      register: create_user
+  rescue:
+    - name: Create user without privilege escalation
+      ansible.builtin.user:
+        name: "{{ json_uat.user }}"
+        comment: "{{ json_uat.gecos }}"
+        state: present
+      become: false
+      no_log: true
+      register: create_user
+
+- name: Set remediate message user already exists
+  when: create_user is defined and
+    create_user is not changed and create_user is not failed and create_user is not skipped
+  ansible.builtin.fail:
+    msg: 'User already exists, no action taken.'
+
+- name: Create user tasks
+  when: create_user is defined and create_user is changed
+  # Ansible module were not used due to lack of compatibility
+  # Aligned with the UAT team to use the following commands to set a password for the user and force the change on the next login
+  # On VIOS, the default shells (/bin/sh and /bin/ksh) do not support pipefail.
+  block:
+    - name: Set password for VIO servers with privilege escalation
+      # noqa: risky-shell-pipe
+      ansible.builtin.shell: |
+        echo '{{ json_uat.user }}:{{ json_uat.password }}' | chpasswd
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Force password change on next login for VIO servers with privilege escalation
+      ansible.builtin.command: 'pwdadm -f ADMCHG {{ json_uat.user }}'
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Set remediate message
+      ansible.builtin.set_fact:
+        remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'
+  rescue:
+    - name: Set password for VIO servers without privilege escalation
+      # noqa: risky-shell-pipe
+      ansible.builtin.shell: |
+        echo '{{ json_uat.user }}:{{ json_uat.password }}' | chpasswd
+      changed_when: true
+      become: false
+      no_log: true
+
+    - name: Force password change on next login for VIO servers without privilege escalation
+      ansible.builtin.command: 'pwdadm -f ADMCHG {{ json_uat.user }}'
+      changed_when: true
+      become: false
+      no_log: true
+
+    - name: Set remediate message
+      ansible.builtin.set_fact:
+        remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'

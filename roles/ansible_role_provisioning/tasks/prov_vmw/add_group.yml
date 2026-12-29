@@ -1,0 +1,24 @@
+# @author: Luis Fernando Manesco <Luis.Fernando.Manesco@kyndryl.com>
+# @copyright: (c) Kyndryl Inc. 2022. All Rights Reserved.
+# @name: vmware_uat/tasks/prov_vmw/add_group.yml
+# @base_version: 2.11
+# @description: This role performs the provisioning actions for adding users to groups (roles) on VMWare ESXi hosts
+#
+# @dependencies: Requires Sudo: (X) Yes () No
+# @dependencies: Requires Ansible Pre-Reqs: (x) Yes () No
+---
+- name: Add user to group (role) tasks
+  block:
+    - name: Assign user to group (role) at root folder
+      delegate_to: vmware_bridge_host
+      community.vmware.vmware_object_role_permission:
+        hostname: "{{ device_address }}"
+        port: "{{ device_port }}"
+        username: "{{ device_user }}"
+        password: "{{ device_password }}"
+        role: "{{ json_uat.group }}"
+        principal: "{{ json_uat.user }}"
+        object_name: rootFolder
+        state: present
+        validate_certs: false
+      no_log: true

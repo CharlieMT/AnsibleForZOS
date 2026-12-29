@@ -1,0 +1,37 @@
+# code: language=yaml
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+---
+name: CE GitHub workflow
+
+# yamllint disable-line rule:truthy
+on:
+  # push:
+  #   branches: [dev, '*development', '*/main', main, 'release/*']
+  pull_request:
+    branches: [dev, '*development', '*/main', main, 'release/*']
+
+jobs:
+  # @main will always contain the latest released/stable version.
+  # @version will pull the specified tag/branch, use @dev for the latest
+
+  ansible-lint:
+    uses: kyndryl-global-delivery/ce-workflows/.github/workflows/lint.yml@main
+    secrets: inherit
+
+  extra-linters:
+    uses: kyndryl-global-delivery/ce-workflows/.github/workflows/extra-linters.yml@main
+    secrets: inherit
+
+  # Enable if you have Python scripts ONLY!
+  codeql-analysis:
+    uses: kyndryl-global-delivery/ce-workflows/.github/workflows/codeql-analysis.yml@main
+    secrets: inherit
+
+  # Enable sanity-check on collections ONLY!
+  # sanity-checks:
+  #   uses: kyndryl-global-delivery/ce-workflows/.github/workflows/sanity.yml@main
+  #   secrets: inherit
+
+  markdown-lint:
+    uses: kyndryl-global-delivery/ce-workflows/.github/workflows/markdown.yml@main
+    secrets: inherit

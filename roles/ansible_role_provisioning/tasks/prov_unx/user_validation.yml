@@ -1,0 +1,20 @@
+---
+- name: Check if user exist on the server
+  ansible.builtin.user:
+    name: "{{ json_uat.user }}"
+    state: present
+  check_mode: true
+  become: true
+  no_log: true
+  register: check_user
+
+- name: Set fact for user validation
+  ansible.builtin.set_fact:
+    # Treat the user as existing when the user module reported a UID (even if it would
+    # change attributes in check mode). Missing UID means the account is absent.
+    user_exist: "{{ check_user is defined and check_user.uid is defined }}"
+
+- name: Set remediation message
+  when: user_exist is defined and not user_exist
+  ansible.builtin.set_fact:
+    remediation_message: "The action {{ json_uat.action }} was not executed as the user does not exist."

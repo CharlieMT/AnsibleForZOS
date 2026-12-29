@@ -1,0 +1,31 @@
+---
+- name: Set script to run
+  ansible.builtin.set_fact:
+    run_script: "{{ ['db2_uc1.ksh', 'db2_uc1.ps1'][os_platform == 'windows'] }}"
+
+- name: Set script_parameters
+  ansible.builtin.set_fact:
+    script_parameters: "{{ hash_db2_uc1[json_uat.action] }}"
+  no_log: true
+
+- name: Set HISTIGNORE
+  # Set HISTIGNORE environment variable as "true" so the command to be run (which includes
+  # user and password) won't be saved in the command line history file
+  changed_when: true
+  ansible.builtin.raw: HISTIGNORE="*"; export HISTIGNORE
+  when: os_platform != "windows"
+
+- name: Run UAT script
+  ansible.builtin.include_role:
+    name: ansible_role_provisioning
+    tasks_from: run_script_new.yml
+
+- name: Set diagnosis message
+  when: script_output.stdout | lower is not search('successfully completed')
+  ansible.builtin.fail:
+    msg: "{{ script_output.stdout if script_output.stdout | length else script_output.stderr }}"
+
+- name: Set remediation message
+  ansible.builtin.set_fact:
+    remediation_message: "{{ script_output.stdout }}"
+  delegate_to: 127.0.0.1

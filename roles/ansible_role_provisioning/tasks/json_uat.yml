@@ -1,0 +1,60 @@
+---
+# code language=ansible
+- name: Set intial RC
+  ansible.builtin.set_fact:
+    rc_number: 801
+
+- name: Create Temp Key File
+  ansible.builtin.tempfile:
+    state: file
+  register: tmp_id_rsa_uatool
+  delegate_to: 127.0.0.1
+
+- name: Decrypt Command to Temp file
+  # Use a shell command to decrypt the encrypted command sent by UAT, as tehere's no Ansible
+  # module that can handle the specifics of this decryption task
+  ansible.builtin.shell: |
+    set -o pipefail
+    echo "${UAT_PRIVATE_KEY}" | sed -e 's~\\t~\n~g' > "${UAT_TEMPFILE}"
+    printf '%s' "${ENCODED_COMMAND}" | sed -e 's~\\n~\n~g' | openssl enc -base64 -d | \
+      openssl rsautl -decrypt -inkey "${UAT_TEMPFILE}" -passin pass:"${UAT_PASSPHRASE}"
+    rm -f "${UAT_TEMPFILE}"
+  args:
+    executable: /bin/bash
+  environment:
+    # Remove new line from encoded_command
+    ENCODED_COMMAND: "{{ encoded_command | regex_replace('\r|\n', '') | trim }}"
+    UAT_PASSPHRASE: "{{ uat_passphrase }}"
+    UAT_PRIVATE_KEY: "{{ id_rsa_uatool }}"
+    UAT_TEMPFILE: '{{ tmp_id_rsa_uatool.path }}'
+  changed_when: false
+  register: out_decoded_command
+  no_log: true
+  delegate_to: 127.0.0.1
+
+- name: Remove Temp Key File
+  ansible.builtin.file:
+    path: "{{ tmp_id_rsa_uatool.path }}"
+    state: absent
+  delegate_to: 127.0.0.1
+
+- name: Store Decoded Command in a variable
+  ansible.builtin.set_fact:
+    json_uat: '{{ out_decoded_command.stdout | trim }}'
+  no_log: true
+  delegate_to: 127.0.0.1
+
+- name: Validate decrypt tasks
+  ansible.builtin.assert:
+    that:
+      - out_decoded_command.stderr is not defined or out_decoded_command.stderr is defined and out_decoded_command.stderr | length == 0
+      - json_uat | length > 0
+      - json_uat['action'] is defined
+    fail_msg: >-
+      {%- if out_decoded_command.stderr is defined and out_decoded_command.stderr | length > 0 -%}
+        Error received while decrypting UAT encoded_command. Error: {{ out_decoded_command.stderr }}
+      {%- elif json_uat | length == 0 -%}
+        The encoded_command variable that came from UAT was empty
+      {%- elif json_uat['action'] is not defined -%}
+        The command that came from UAT was not a valid JSON containing the action field
+      {%- endif -%}

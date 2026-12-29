@@ -1,0 +1,22 @@
+# VIO (no sudo) Provisioning playbooks use ansible.builtin.shell commands because
+# ansible.builtin.user module doesn't support this AIX variant currently
+---
+- name: Enable user on VIO
+  # Ansible module were not used due to lack of compatibility
+  # Aligned with the UAT team to use the following command enable a specific user's account
+  block:
+    - name: Enable user on VIO with privilege escalation
+      ansible.builtin.command: "chuser account_locked=false {{ json_uat.user }}"
+      changed_when: true
+      become: true
+      no_log: true
+  rescue:
+    - name: Enable user on VIO without privilege escalation
+      ansible.builtin.command: "chuser account_locked=false {{ json_uat.user }}"
+      changed_when: true
+      become: false
+      no_log: true
+
+- name: Set remediate message
+  ansible.builtin.set_fact:
+    remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'

@@ -1,0 +1,41 @@
+---
+- name: IOSXR Playbook
+  block:
+    - name: Add User
+      no_log: true
+      cisco.iosxr.iosxr_user:
+        name: '{{ json_uat.user }}'
+        configured_password: '{{ json_uat.password }}'
+        group: '{{ json_uat.role }}'
+        state: present
+      when: json_uat.action == "add_user"
+
+    - name: Reset Password
+      no_log: true
+      cisco.iosxr.iosxr_user:
+        name: '{{ json_uat.user }}'
+        configured_password: '{{ json_uat.password }}'
+        update_password: always
+        state: present
+      when: json_uat.action == "reset_password"
+
+    - name: Enable Secret
+      no_log: true
+      cisco.iosxr.iosxr_command:
+        commands:
+          - configure terminal
+          - enable secret {{ json_uat.password }}
+          - exit
+      when: json_uat.user == "failsafe" and json_uat.action == "reset_password"
+      failed_when: false
+
+    - name: Remove User
+      cisco.iosxr.iosxr_user:
+        name: '{{ json_uat.user }}'
+        state: absent
+      when: json_uat.action == "remove_user"
+
+    - name: Save Configuration
+      cisco.iosxr.iosxr_command:
+        commands:
+          - wr

@@ -1,0 +1,67 @@
+---
+- name: Set Description
+  ansible.builtin.set_fact:
+    new_desc: "{{ json_uat.description.split('/')[-2][0:40] }}"
+  delegate_to: 127.0.0.1
+  when: json_uat.description is defined
+
+- name: Prepare command
+  when: os_family in ibm_types
+  block:
+    - name: "Set run_command {{ os_family }}"
+      ansible.builtin.set_fact:
+        run_command: "{{ hash_storage_ibm[json_uat.action] }}"
+      delegate_to: 127.0.0.1
+      no_log: true
+
+    - name: "Run Command {{ os_family }}"
+      # Run the provisioning script (provided by SMEs) as there's no Ansibe module to manage storage devices
+      ansible.builtin.raw: '{{ run_command }}'
+      no_log: true
+      changed_when: false
+      register: script_output
+
+- name: Prepare command
+  when: os_family not in ibm_types
+  block:
+    - name: Set run_command version 9
+      ansible.builtin.set_fact:
+        run_command: "{{ hash_storage_uc9[json_uat.action] }}"
+      delegate_to: 127.0.0.1
+      no_log: true
+
+    - name: Run Command
+      # Run the provisioning script (provided by SMEs) as there's no Ansibe module to manage storage devices
+      ansible.builtin.raw: '{{ run_command }}'
+      no_log: true
+      changed_when: false
+      register: script_output
+
+  rescue:
+    - name: Set run_command version 8
+      ansible.builtin.set_fact:
+        run_command: "{{ hash_storage_uc8[json_uat.action] }}"
+      delegate_to: 127.0.0.1
+      no_log: true
+
+    - name: Run Command
+      # Run the provisioning script (provided by SMEs) as there's no Ansibe module to manage storage devices
+      ansible.builtin.raw: '{{ run_command }}'
+      no_log: true
+      changed_when: false
+      register: script_output
+
+- name: Set diagnosis message
+  when: (script_output.rc is defined and script_output.rc != 0) or (script_output.unreachable is defined and script_output.unreachable)
+  ansible.builtin.fail:
+    msg: "{{ script_output.stdout if script_output.stdout is defined and script_output.stdout | length else script_output.msg }}"
+
+- name: Set remediation message
+  ansible.builtin.set_fact:
+    remediation_message: |
+      {%- if os_family in ibm_types -%}
+        {{ msg_ibm_types[json_uat.action] }}
+      {%- else -%}
+        {{ script_output.stdout }}
+      {%- endif -%}
+  delegate_to: 127.0.0.1

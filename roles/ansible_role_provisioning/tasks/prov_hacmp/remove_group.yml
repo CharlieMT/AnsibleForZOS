@@ -1,0 +1,34 @@
+# HACMP Provisioning playbooks use ansible.builtin.command commands as currently there
+# are no stable ansible modules for managing users on HACMP clusters
+---
+- name: Remove user from group tasks
+  block:
+    - name: Get the current groups list
+      ansible.builtin.command: "groups {{ json_uat.user }}"
+      register: current_groups
+      no_log: true
+      changed_when: false
+
+    - name: Create an empty new groups list (needed)
+      ansible.builtin.set_fact:
+        new_groups_list: []
+
+    - name: Parse the current groups list
+      ansible.builtin.set_fact:
+        current_groups_list: "{{ current_groups.stdout.replace(json_uat.user + ' : ', '').split(' ') }}"
+      no_log: true
+
+    - name: Build the remaining groups list (remove the requested group)
+      ansible.builtin.set_fact:
+        new_groups_list: "{{ current_groups_list | difference([json_uat.group]) }}"
+      no_log: true
+
+    - name: Add user to the remaining groups
+      ansible.builtin.command: "{{ fix_args }} cl_chuser -cspoc-g ssd_rg groups={{ new_groups_list | regex_replace('[\\[\\]]', '') }} {{ json_uat.user }}"
+      changed_when: true
+      become: true
+      no_log: true
+
+    - name: Set remediate message
+      ansible.builtin.set_fact:
+        remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user and the group.'

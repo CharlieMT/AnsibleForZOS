@@ -1,0 +1,47 @@
+---
+# Ansible Controller deployment config file for UAT
+code: uat_project
+
+execution_environment: 'ansible_kyndryl_2.15'
+
+releases:
+  - 4.0.0
+  - 4.1.0
+  - 4.2.0
+  - 4.2.1
+  - 4.2.2
+
+playbooks:
+  - name: provisioning
+    playbook: provisioning.yml
+    title: 'UAT Provisioning - GEMU'
+    description: 'This playbook is responsible for provisioning actions in groups and user IDs.'
+    execution_frequency: 'ondemand'
+    supported_platforms:
+      - unix
+      - aix
+      - linux
+      - solaris
+      - hp-ux
+      - vios
+      - database
+      - oracle
+      - db2
+      - mssql
+      - backup
+      - tsm
+      - network
+      - ciscoios
+      - cisconxos
+      - ciscoasa
+      - mainframe
+      - zos
+      - broadcom_brocade
+      - virtualization
+      - esxi
+      - vmware
+      - windows
+      - ad
+      - asa
+      - ios
+      - nxos

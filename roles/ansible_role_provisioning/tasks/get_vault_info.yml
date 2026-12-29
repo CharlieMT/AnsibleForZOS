@@ -1,0 +1,22 @@
+---
+- name: Set intial RC
+  ansible.builtin.set_fact:
+    rc_number: 802
+
+- name: Get Vault information
+  vars:
+    vault_tsm_cred: 'credentials/{{ country_initial | lower }}/{{ gsma_code }}/application/tsm/{{ inventory_hostname_short }}/{{ instance_name }}:credential'
+    vault_tsm_secret: 'credentials/{{ country_initial | lower }}/{{ gsma_code }}/application/tsm/{{ inventory_hostname_short }}/{{ instance_name }}:secret'
+  block:
+    - name: Get TSM Vault information
+      when: prov_type == 'tsm'
+      delegate_to: localhost
+      no_log: true
+      register: vault_lookup
+      ansible.builtin.set_fact:
+        tsm_cred: "{{ lookup('community.hashi_vault.hashi_vault', 'secret=' ~ vault_tsm_cred) }}"
+        tsm_secret: "{{ lookup('community.hashi_vault.hashi_vault', 'secret=' ~ vault_tsm_secret) }}"
+  rescue:
+    - name: Unable to get Vault information
+      ansible.builtin.fail:
+        msg: "Unable to get Vault information: {{ vault_lookup.msg }}"

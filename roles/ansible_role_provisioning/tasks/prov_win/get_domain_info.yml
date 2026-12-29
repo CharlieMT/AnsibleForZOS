@@ -1,0 +1,56 @@
+- name: Gather domain information for Windows VM
+  block:
+    - name: Gather domain name and domain server
+      ansible.windows.win_powershell:
+        script: |
+          try {
+            $computerSystem = Get-WmiObject Win32_ComputerSystem
+            $isInDomain = $computerSystem.PartOfDomain
+            $vmDomain = if ($isInDomain) { $computerSystem.Domain } else { $null }
+            $domainServer = $null
+
+            if ($isInDomain) {
+              try {
+                $domainController = [System.DirectoryServices.ActiveDirectory.Domain]::GetCurrentDomain().FindDomainController()
+                $domainServer = $domainController.Name
+              } catch {
+                Write-Error "Error finding domain controller: $_"
+              }
+            }
+
+            @{
+              "domain_name" = $vmDomain
+              "domain_server" = $domainServer
+              "is_in_domain" = [bool]$isInDomain
+              "computer_name" = $env:COMPUTERNAME
+            } | ConvertTo-Json
+          } catch {
+            Write-Error "Error gathering domain information: $_"
+            throw
+          }
+      register: ad_info
+      no_log: true
+
+    - name: Set domain info facts
+      ansible.builtin.set_fact:
+        domain_name: "{{ (ad_info.output[0] | from_json).domain_name }}"
+        domain_server: "{{ (ad_info.output[0] | from_json).domain_server }}"
+        is_in_domain: "{{ (ad_info.output[0] | from_json).is_in_domain }}"
+        computer_name: "{{ (ad_info.output[0] | from_json).computer_name }}"
+      when: ad_info is defined
+      no_log: true
+
+  rescue:
+    - name: Unable to determine domain status
+      ansible.builtin.debug:
+        msg: >
+          Failed to determine domain status. This task requires a Windows machine
+          that is either domain-joined or can provide domain information.
+          Please check the machine's domain membership and network connectivity.
+
+    - name: Set domain info facts to default values
+      ansible.builtin.set_fact:
+        domain_name: ""
+        domain_server: ""
+        is_in_domain: false
+        computer_name: "{{ ansible_hostname }}"

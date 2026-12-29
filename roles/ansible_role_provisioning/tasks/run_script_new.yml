@@ -1,0 +1,40 @@
+---
+- name: Set intial RC
+  ansible.builtin.set_fact:
+    rc_number: 800
+
+- name: Set command to be run
+  ansible.builtin.set_fact:
+    running_command: "{{ run_script }} {{ script_parameters }}"
+  no_log: true
+
+- name: Run scripts on Unix endpoint
+  ansible.builtin.script: "{{ running_command }}"
+  changed_when: true
+  register: output_script_unix
+  become: true
+  failed_when: output_script_unix.stdout is not defined or (output_script_unix.stdout is defined and output_script_unix.stdout | length == 0)
+  when: os_platform != "windows"
+  no_log: true
+
+- name: Run scripts on Windows endpoint
+  changed_when: true
+  become: true
+  become_method: ansible.builtin.runas
+  become_user: '{{ ansible_user }}'
+  vars:
+    ansible_become_password: '{{ ansible_password }}'
+  ansible.builtin.script: "{{ running_command }}"
+  register: output_script_windows
+  when: os_platform == "windows"
+  failed_when: output_script_windows.stdout is not defined or (output_script_windows.stdout is defined and output_script_windows.stdout | length == 0)
+  no_log: true
+
+- name: Set script_output
+  ansible.builtin.set_fact:
+    script_output: >-
+      {%- if os_platform != "windows" -%}
+        {{ output_script_unix }}
+      {%- else -%}
+        {{ output_script_windows }}
+      {%- endif -%}

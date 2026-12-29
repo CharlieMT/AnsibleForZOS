@@ -1,0 +1,24 @@
+# VIO (no sudo) Provisioning playbooks use ansible.builtin.shell commands because
+# ansible.builtin.user module doesn't support this AIX variant currently
+---
+- name: Label user
+  block:
+    - name: Label user with privilege escalation
+      ansible.builtin.user:
+        name: "{{ json_uat.user }}"
+        comment: "{{ json_uat.gecos }}"
+        state: present
+      become: true
+      no_log: true
+  rescue:
+    - name: Label user without privilege escalation
+      ansible.builtin.user:
+        name: "{{ json_uat.user }}"
+        comment: "{{ json_uat.gecos }}"
+        state: present
+      become: false
+      no_log: true
+
+- name: Set remediate message
+  ansible.builtin.set_fact:
+    remediation_message: 'The action {{ json_uat.action }} was executed successfully for the user.'

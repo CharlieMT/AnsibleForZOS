@@ -1,0 +1,32 @@
+---
+# The task module was changed to win_shell due to a false positive,
+# where it does not correctly check on the AD server if the user exists.
+# Issue: https://github.com/kyndryl-global-delivery/ansible_project_uat/issues/122
+- name: Check if user exist on the server - AD
+  when: os_family | lower in 'ad'
+  ansible.windows.win_shell: |
+    $check_user = Get-ADUser -Filter "SamAccountName -eq '{{ json_uat.user }}'"
+    $check_user
+  changed_when: false
+  no_log: true
+  register: check_user_ad
+
+- name: Check if user exist on the server - Local
+  when: os_family | lower in 'windows'
+  ansible.windows.win_user:
+    name: "{{ json_uat.user }}"
+    state: present
+  check_mode: true
+  no_log: true
+  register: check_user_local
+
+- name: Set fact for user validation
+  ansible.builtin.set_fact:
+    user_exist: >-
+      {%- if check_user_ad.stdout is defined and not check_user_ad.stdout -%}
+        false
+      {%- elif check_user_local is defined and check_user_local is changed -%}
+        false
+      {%- else -%}
+        true
+      {%- endif -%}

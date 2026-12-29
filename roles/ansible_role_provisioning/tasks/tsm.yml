@@ -1,0 +1,48 @@
+---
+- name: Get TSM instances and credentials from Vault
+  when:
+    - not tower_cred_found
+    - hashicorp_cred_found | bool
+  ansible.builtin.include_role:
+    name: ansible_role_provisioning
+    tasks_from: get_vault_info.yml
+
+- name: Block of get credential infos
+  when:
+    - tower_cred_found | bool
+  block:
+    - name: Get TSM instances and credentials from Tower
+      ansible.builtin.include_role:
+        name: ansible_role_provisioning
+        tasks_from: credentials/get_credentials_info.yml
+
+    - name: Set component output variable to TSM
+      vars:
+        tsm_credential_infos: "{{ out_decrypt_credentials['stdout'] }}"
+      ansible.builtin.set_fact:
+        tsm_cred: "{{ tsm_credential_infos['tsm_app_user'] }}"
+        tsm_secret: "{{ tsm_credential_infos['tsm_app_password'] }}"
+      no_log: true
+
+- name: TSM provisioning module
+  become: true
+  tsm_prov:
+    action: "{{ json_uat.action | d(omit) }}"
+    instance: "{{ instance_name | d(omit) }}"
+    tsm_user: "{{ tsm_cred | d(omit) }}"
+    tsm_password: "{{ tsm_secret | d(omit) }}"
+    user_name: "{{ json_uat.user | d(omit) }}"
+    user_password: "{{ json_uat.password | d(omit) }}"
+    user_classes: "{{ json_uat.group | d(omit) }}"
+    user_contact: "{{ json_uat.gecos | d(omit) }}"
+  register: tsm_module_result
+
+- name: Set remediation message
+  ansible.builtin.set_fact:
+    remediation_message: |-
+      {%- if 'Action executed but no action was taken' in tsm_module_result.msg -%}
+        The action {{ json_uat.action }} was executed, but no changes were made in the endpoint.
+      {%- else -%}
+        The action {{ json_uat.action }} was executed successfully for the user.
+      {%- endif -%}
+  delegate_to: 127.0.0.1

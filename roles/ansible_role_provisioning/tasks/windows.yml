@@ -1,0 +1,65 @@
+---
+- name: Set fact to update credentials in HashiCorp Vault and/or Tower
+  when:
+    - json_uat.password is defined
+    - json_uat.user is defined
+    - json_uat.user | lower == ansible_user_id | lower
+  ansible.builtin.set_fact:
+    update_credentials: true
+
+- name: Check server role when request is for ansible_user
+  when: update_credentials is defined and update_credentials | bool
+  block:
+    - name: Check server role
+      ansible.windows.win_shell: |
+        $computerSystem = Get-CimInstance -ClassName Win32_ComputerSystem
+        $serverRole = $computerSystem.DomainRole
+        Write-Output $serverRole
+      changed_when: false
+      register: server_role
+
+    - name: Set fact for server role
+      vars:
+        dc_inventory_var: "{{ hostvars[inventory_hostname].domain_controller | d(false) }}"
+        server_role_check: "{{ server_role.stdout_lines | d(false) }}"
+      ansible.builtin.set_fact:
+        is_controller: "{{ [false, true][server_role_check | join(',') in ['4', '5'] or dc_inventory_var | bool] }}"
+
+- name: Check if user exist on the server
+  when: json_uat.action not in ['create_group', 'delete_group', 'create_user']
+  ansible.builtin.include_tasks: prov_win/user_validation.yml
+
+- name: Gather domain information for domain os_family
+  when: (user_exist is defined and user_exist | bool) or (os_family | lower == 'ad')
+  ansible.builtin.include_tasks: prov_win/get_domain_info.yml
+
+- name: Verify domain membership when os_family is AD
+  when:
+    - os_family | lower in 'ad'
+    - is_in_domain is defined
+    - not is_in_domain
+  ansible.builtin.fail:
+    msg: "Machine not domain-joined. Cannot perform AD operations on a non-domain joined machine."
+
+- name: Invoke selected provisioning role for {{ os_family }}
+  when: user_exist is defined and user_exist | bool or json_uat.action in ['create_group', 'delete_group', 'create_user']
+  vars:
+    domain_type: "{{ 'domain' if (os_family | lower == 'ad') else 'local' }}"
+  ansible.builtin.include_tasks: "prov_win/{{ domain_type }}_{{ json_uat.action }}.yml"
+
+- name: Set remediation message
+  ansible.builtin.set_fact:
+    remediation_message: >-
+      {%- if user_exist is defined and not user_exist -%}
+        The action {{ json_uat.action }} was not executed as the user does not exist on the server.
+      {%- elif json_uat.action == "add_group" or json_uat.action == "remove_group" -%}
+        The action {{ json_uat.action }} was executed successfully for the user on the group.
+      {%- elif json_uat.action is search('group') -%}
+        The action {{ json_uat.action }} was executed successfully for the group.
+      {%- else -%}
+        The action {{ json_uat.action }} was executed successfully for the user.
+      {%- endif -%}
+
+- name: Update HashiCorp Vault and/or Tower credentials for ansible_user
+  when: update_credentials is defined and update_credentials | bool
+  ansible.builtin.include_tasks: prov_win/update_cred_tower_vault.yml

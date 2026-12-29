@@ -1,0 +1,74 @@
+---
+- name: Add user to group tasks for VIO servers
+  block:
+      # Using command due to the lack of a native Ansible module to list groups on AIX/VIOS.
+      # 'groups' command output on AIX format is: "username : group1 group2 group3"
+    - name: Get the current groups list
+      ansible.builtin.command: "lsuser -a groups {{ json_uat.user }}"
+      register: current_groups
+      no_log: true
+      changed_when: false
+      become: true
+
+    - name: Parse the current groups list
+      # lsuser output format: "username groups=group1,group2,group3"
+      # Handle edge case where user has no groups assigned (raw would be empty string)
+      ansible.builtin.set_fact:
+        current_groups_list: >-
+          {%- set raw = current_groups.stdout.split('groups=')[1].split(' ')[0] -%}
+          {{ raw.split(',') if raw else [] }}
+      when:
+        - current_groups is defined and current_groups is succeeded
+      no_log: true
+
+    - name: Build the new groups list (add the requested group)
+      ansible.builtin.set_fact:
+        new_groups_list: >-
+          {%- if not current_groups_list -%}
+            {{ [json_uat.group] }}
+          {%- else -%}
+            {{ (current_groups_list + [json_uat.group]) if json_uat.group not in current_groups_list }}
+          {%- endif -%}
+      when:
+        - current_groups is defined and current_groups is succeeded
+      no_log: true
+
+    - name: Add user to the groups on VIO
+      block:
+        - name: Add user to the groups (with elevated privileges)
+          when:
+            - current_groups is defined and current_groups is succeeded
+            - new_groups_list is defined and new_groups_list
+          # ansible.builtin.user module is not supported on AIX/VIOS
+          # chuser replaces the groups list, so we pass the full unique list
+          ansible.builtin.command: "chuser groups={{ new_groups_list | unique | join(',') }} {{ json_uat.user }}"
+          register: add_group_result
+          changed_when: true
+          become: true
+          no_log: true
+      rescue:
+        - name: Add user to the groups (without elevated privileges)
+          when:
+            - current_groups is defined and current_groups is succeeded
+            - new_groups_list is defined and new_groups_list
+          ansible.builtin.command: "chuser groups={{ new_groups_list | unique | join(',') }} {{ json_uat.user }}"
+          register: add_group_result_elevated
+          changed_when: true
+          become: false
+          no_log: true
+
+    - name: Verify user group membership after change
+      ansible.builtin.command: "lsuser -a groups {{ json_uat.user }}"
+      register: verify_groups
+      changed_when: false
+      become: true
+      no_log: true
+
+- name: Set remediate message
+  ansible.builtin.set_fact:
+    remediation_message: >-
+      {%- if json_uat.group in current_groups_list -%}
+        User is already a member of the group.
+      {%- else -%}
+        The action {{ json_uat.action }} was executed successfully for the user on the {{ json_uat.group }}.
+      {%- endif -%}
